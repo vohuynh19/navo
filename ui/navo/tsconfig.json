@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@navo/*": ["./src/*"],
+      "@upstream/*": ["../src/*"],
+      "@/*": ["../src/*"],
+      "lexical": ["../node_modules/lexical/index.d.ts"]
+    },
+    "types": ["vite/client", "node"]
+  },
+  "include": ["src", "overrides", "plugins", "vite.config.ts", "../src/vite-env.d.ts"]
+}

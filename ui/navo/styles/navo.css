@@ -1,0 +1,172 @@
+/*
+ * The NAVO look: white app, grey trays, white cards, one ink. Colour appears
+ * only in board/label tags, status icons and avatars.
+ * Tokens first (Paperclip's own components follow them), then NAVO's parts.
+ */
+:root[data-navo] {
+  --background: #fff;
+  --foreground: #141414;
+  --sidebar: #fafafa;
+  --muted: #f5f5f5;
+  --muted-foreground: #6b6b6b;
+  --muted-highlight: #ececec;
+  --border: #e9e9e9;
+  --decision-edge: var(--border);
+  --shadow-decision: 0 1px 2px #0000000a, 0 2px 6px #0000000d;
+  --radius: 0.75rem;
+  --navo-tray: #f5f5f5;
+  --navo-card: #fff;
+  --navo-card-shadow: 0 1px 2px #00000012, 0 0 0 1px #0000000a;
+}
+:root[data-navo].dark {
+  --background: #121212;
+  --foreground: #f2f2f2;
+  --sidebar: #171717;
+  --muted: #1d1d1d;
+  --muted-foreground: #a0a0a0;
+  --muted-highlight: #2a2a2a;
+  --border: #2a2a2a;
+  --navo-tray: #1a1a1a;
+  --navo-card: #242424;
+  --navo-card-shadow: 0 0 0 1px #ffffff0d;
+}
+
+/* ── Frame ── */
+.navo-rail { display: flex; width: 84px; flex-direction: column; align-items: center; gap: 4px; padding: 16px 0 10px; border-right: 1px solid var(--border); background: var(--sidebar); }
+.navo-logo { display: grid; place-items: center; margin-bottom: 14px; color: var(--foreground); }
+.navo-new { display: grid; place-items: center; width: 44px; height: 36px; margin-bottom: 10px; border-radius: 10px; background: var(--foreground); color: var(--background); }
+.navo-rail-item { display: flex; width: 72px; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px 7px; border-radius: 10px; color: var(--muted-foreground); transition: background-color .15s, color .15s; }
+.navo-rail-item:hover { color: var(--foreground); background: var(--muted); }
+.navo-rail-active, .navo-rail-active:hover { color: var(--foreground); background: var(--muted-highlight); }
+.navo-rail-label { font-size: 11px; line-height: 14px; }
+.navo-badge { position: absolute; top: -7px; left: 11px; min-width: 17px; padding: 0 4px; border-radius: 99px; background: var(--foreground); color: var(--background); font-size: 10px; font-weight: 600; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--sidebar); }
+/* Paperclip's company and account menus, icon only. */
+.navo-rail-company button, .navo-rail-account button[aria-label] { justify-content: center; padding: 6px; }
+.navo-rail-company button > span > :not(:first-child), .navo-rail-company button > svg { display: none; }
+.navo-rail-company button > span { flex: none; }
+.navo-rail-account > div { padding: 0; background: none; }
+.navo-rail-account > div > div { padding: 0; }
+.navo-rail-account button[aria-label] > :not(:first-child) { display: none; }
+.navo-rail-account > div > div > :not(button) { display: none; }
+.navo-context { display: flex; width: 0; height: 100%; flex-direction: column; overflow: hidden; background: var(--background); }
+.navo-context[data-open]:has([data-secondary-sidebar] > *) { width: 240px; border-right: 1px solid var(--border); }
+.navo-context .bg-sidebar, .navo-context [data-secondary-sidebar] > * { background: var(--background); }
+.navo-thinking path { stroke-dasharray: 1; animation: navo-draw 1.6s ease-in-out infinite; }
+@keyframes navo-draw { 0% { stroke-dashoffset: 1; } 55%, 75% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+
+/* ── Boards ── */
+.navo-tabs { display: flex; width: fit-content; max-width: 100%; gap: 2px; margin-bottom: 16px; padding: 4px; overflow-x: auto; scrollbar-width: none; border-radius: 12px; background: var(--muted); }
+.navo-tab { display: flex; flex: none; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 9px; font-size: 14px; line-height: 20px; color: var(--muted-foreground); }
+.navo-tab:hover { color: var(--foreground); }
+.navo-tab-active { background: var(--background); color: var(--foreground); box-shadow: 0 1px 3px #0000001f; }
+.navo-dot { width: 8px; height: 8px; flex: none; border-radius: 99px; }
+.navo-board-page .coordinator-task-list { gap: 16px; }
+/* The tab already names the board. */
+.navo-project > .space-y-6 > .flex.items-start.gap-3 { display: none; }
+.navo-project > .space-y-6 { --tw-space-y-reverse: 0; }
+.navo-board { display: flex; align-items: flex-start; gap: 20px; margin: 0 calc(var(--main-content-gutter) * -1); padding: 0 var(--main-content-gutter) 24px; overflow-x: auto; }
+.navo-column { width: 316px; flex: none; }
+.navo-column-head { display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 6px; }
+.navo-column-head h2 { font-size: 15px; font-weight: 400; color: var(--muted-foreground); }
+.navo-column-head > span:last-child { font-size: 13px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.navo-tray { display: flex; min-height: 72px; flex-direction: column; gap: 10px; padding: 10px; border-radius: 18px; background: var(--navo-tray); transition: background-color .15s; }
+.navo-tray:empty { min-height: 64px; }
+.navo-tray-over { background: var(--muted-highlight); }
+.navo-tray-quiet .navo-card-link { opacity: .62; }
+.navo-card { border-radius: 14px; background: var(--navo-card); box-shadow: var(--navo-card-shadow); cursor: grab; touch-action: manipulation; user-select: none; }
+.navo-card:hover { box-shadow: var(--navo-card-shadow), 0 4px 14px #00000012; }
+.navo-card-lifted { box-shadow: 0 14px 36px #00000030; cursor: grabbing; }
+.navo-card-link { display: flex; flex-direction: column; gap: 10px; padding: 14px; color: inherit; text-decoration: none; }
+.navo-card-title { font-size: 15px; font-weight: 450; line-height: 21px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.navo-card-text { margin-top: -6px; font-size: 13.5px; line-height: 21px; color: var(--muted-foreground); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.navo-tag { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 9px 2px 7px; border-radius: 99px; font-size: 12.5px; font-weight: 500; line-height: 18px; background: color-mix(in srgb, var(--tag) 13%, var(--navo-card)); color: color-mix(in srgb, var(--tag) 72%, var(--foreground)); }
+.navo-tag i { width: 7px; height: 7px; flex: none; border-radius: 99px; background: var(--tag); }
+/* Only the board is tinted; labels keep a dot. */
+.navo-tag-plain { background: var(--navo-tray); color: var(--muted-foreground); }
+.navo-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 7px; background: var(--navo-tray); color: var(--muted-foreground); font-size: 12px; line-height: 18px; }
+.navo-live { width: 7px; height: 7px; flex: none; border-radius: 99px; background: var(--foreground); animation: navo-pulse 1.4s ease-in-out infinite; }
+@keyframes navo-pulse { 50% { opacity: .25; } }
+.navo-progress { height: 7px; flex: 1; overflow: hidden; border-radius: 99px; background: var(--muted-highlight); }
+.navo-progress > span { display: block; height: 100%; border-radius: 99px; background: var(--foreground); }
+.navo-person { display: inline-flex; border-radius: 99px; background: var(--navo-card); box-shadow: 0 0 0 2px var(--navo-card); }
+.navo-add { display: flex; align-items: center; gap: 8px; padding: 11px 13px; border: 1px dashed color-mix(in srgb, var(--foreground) 16%, transparent); border-radius: 13px; font-size: 14px; color: var(--muted-foreground); }
+.navo-add:hover { color: var(--foreground); border-color: color-mix(in srgb, var(--foreground) 40%, transparent); }
+
+/* ── Approve ── */
+.navo-approve { display: grid; grid-template-columns: 280px minmax(0, 720px); justify-content: center; gap: 40px; }
+.navo-queue { display: flex; flex-direction: column; gap: 4px; }
+.navo-queue-row { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border-radius: 12px; text-align: left; color: var(--foreground); }
+.navo-queue-row:hover { background: var(--muted); }
+.navo-queue-active, .navo-queue-active:hover { background: var(--muted-highlight); }
+.navo-approve-main { display: flex; min-width: 0; flex-direction: column; gap: 14px; }
+.navo-approve-empty { display: flex; min-height: 60vh; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+/* One card on screen: Paperclip's list tools and counts have nothing to do here. */
+.navo-approve:not([data-all]) :is([data-canonical-toolbar="inbox"], [data-inbox-folders], [data-needs-you-summary], [data-needs-you-section]),
+.navo-approve [data-inbox-folders] { display: none; }
+.navo-approve:not([data-all]) .coordinator-needs-you, .navo-approve:not([data-all]) .coordinator-needs-you * { --tw-space-y-reverse: 0; }
+.navo-approve:not([data-all]) .coordinator-needs-you > *, .navo-approve:not([data-all]) .coordinator-needs-you [role="group"] > * { margin-block: 0; }
+.navo-approve[data-all] { grid-template-columns: minmax(0, 720px); }
+.navo-approve[data-all] .navo-queue { display: none; }
+.navo-approve .coordinator-decision-card { padding: 22px; border-radius: 18px; }
+.navo-approve .coordinator-decision-card h2 { font-size: 20px; font-weight: 500; line-height: 28px; }
+.navo-subject { display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 18px; background: var(--navo-tray); }
+
+/* ── Personal pages ── */
+.navo-page { display: flex; max-width: 1080px; flex-direction: column; gap: 20px; margin: 0 auto; }
+.navo-ask { display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--background); box-shadow: 0 1px 3px #0000000a; }
+.navo-ask:focus-within { border-color: color-mix(in srgb, var(--foreground) 45%, transparent); }
+.navo-ask input { min-width: 0; height: 36px; flex: 1; background: none; font-size: 15px; outline: none; }
+.navo-idea { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; background: var(--muted); font-size: 13px; }
+.navo-idea:hover { background: var(--muted-highlight); }
+.navo-pending { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 12px; background: var(--muted); font-size: 14px; }
+.navo-blocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.navo-block { min-width: 0; padding: 10px; border-radius: 18px; background: var(--navo-tray); }
+.navo-block-wide { grid-column: 1 / -1; }
+.navo-block > header { display: flex; min-height: 36px; align-items: center; gap: 10px; padding: 0 8px 4px; }
+.navo-block > header h2 { font-size: 15px; font-weight: 450; }
+.navo-block > header time { font-size: 12px; color: var(--muted-foreground); }
+.navo-block > :not(header) { padding-inline: 16px; }
+.navo-block > .navo-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--navo-card); box-shadow: inset 0 -1px 0 var(--navo-tray); font-size: 14px; }
+.navo-block > .navo-row:first-of-type { border-radius: 13px 13px 0 0; }
+.navo-block > .navo-row:last-child { border-radius: 0 0 13px 13px; box-shadow: none; }
+.navo-block > .navo-row:first-of-type:last-child { border-radius: 13px; }
+.navo-block > .navo-row:hover { background: color-mix(in srgb, var(--navo-card) 60%, var(--navo-tray)); }
+.navo-block > .navo-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; padding: 0; }
+.navo-metrics > div { padding: 16px; border-radius: 13px; background: var(--navo-card); }
+.navo-metrics dd { font-size: 26px; font-weight: 500; line-height: 32px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.navo-metrics dt { font-size: 13px; color: var(--muted-foreground); }
+.navo-block > .navo-bars, .navo-block > .navo-columns { padding: 16px; border-radius: 13px; background: var(--navo-card); }
+.navo-bars { display: flex; flex-direction: column; gap: 11px; font-size: 13px; }
+.navo-bars > div { display: grid; grid-template-columns: minmax(70px, 30%) 1fr auto; align-items: center; gap: 12px; }
+.navo-bars i { height: 8px; overflow: hidden; border-radius: 99px; background: var(--muted-highlight); }
+.navo-bars b { display: block; height: 100%; border-radius: 99px; background: var(--foreground); }
+.navo-columns { display: flex; height: 170px; align-items: stretch; gap: 4px; }
+.navo-columns > div { display: flex; min-width: 0; flex: 1; flex-direction: column; justify-content: flex-end; }
+.navo-columns span { min-height: 2px; border-radius: 4px 4px 0 0; background: var(--foreground); }
+.navo-columns small { height: 20px; padding-top: 5px; font-size: 11px; color: var(--muted-foreground); white-space: nowrap; }
+.navo-table { width: 100%; font-size: 14px; }
+.navo-table th { padding: 6px 8px; text-align: left; font-weight: 500; color: var(--muted-foreground); }
+.navo-table td { padding: 8px; border-top: 1px solid var(--border); }
+
+@media (max-width: 1100px) {
+  .navo-approve { grid-template-columns: 220px minmax(0, 1fr); gap: 24px; }
+}
+@media (max-width: 767px) {
+  .navo-approve { grid-template-columns: minmax(0, 1fr); }
+  .navo-queue { display: none; }
+  .navo-approve .coordinator-decision-card, .navo-subject { padding: 16px; }
+  .navo-blocks { grid-template-columns: minmax(0, 1fr); }
+  .navo-block > .navo-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .navo-board { gap: 12px; scroll-snap-type: x mandatory; scroll-padding-inline: var(--main-content-gutter); }
+  .navo-column { width: min(84vw, 330px); scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navo-live, .navo-thinking path { animation: none; }
+  .navo-thinking path { stroke-dasharray: none; }
+}
+
+/* ── Paperclip's own pages, quieter ── */
+.navo-settings:not([data-advanced]) [data-testid="company-settings-decisions-section"] ~ * { display: none; }
+:root[data-navo] .coordinator-workspace [data-conversation-text="human"] { background: var(--foreground); color: var(--background); }
+:root[data-navo] [role="switch"][aria-checked="true"] { border-color: var(--foreground); background-color: var(--foreground); }
+:root[data-navo] .bg-\(--liveness-blue\).text-white { background: var(--foreground); color: var(--background); }

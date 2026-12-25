@@ -1,0 +1,21 @@
+{
+  "commit": "0736be5b39ec3799bcc57cfe99470c503f334cab",
+  "replaced": {
+    "components/AnimatedPaperclipIcon.tsx": "9b50c76259aad626",
+    "components/AnnouncementWell.tsx": "bdf60491c538f031",
+    "components/CompanySettingsSidebar.tsx": "1ed1085d7db29863",
+    "components/KanbanBoard.tsx": "0516075e0864f4ae",
+    "components/MobileBottomNav.tsx": "7e8c56436c65ff55",
+    "components/Sidebar.tsx": "776bb0da108f0d33",
+    "components/SidebarAccountMenu.tsx": "9f2e3687e692a501",
+    "components/SidebarConnectApps.tsx": "60c0625a077e3c0e",
+    "components/SidebarShell.tsx": "4be00f8f041071a5",
+    "lib/task-status-presentation.ts": "72cfe327e73f9644",
+    "pages/CompanySettings.tsx": "ec34feb7b97bbe36",
+    "pages/Dashboard.tsx": "f7cdda65476a17ed",
+    "pages/Issues.tsx": "c760b9e39ce24562",
+    "pages/PluginPage.tsx": "86698be2b3aacbaf",
+    "pages/ProjectDetail.tsx": "0a62d0fe542c62b9",
+    "pages/WhatNeedsMe.tsx": "659738f3e6de72ed"
+  }
+}
