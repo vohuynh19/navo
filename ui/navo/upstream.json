@@ -12,6 +12,7 @@
     "components/SidebarConnectApps.tsx": "60c0625a077e3c0e",
     "components/SidebarShell.tsx": "4be00f8f041071a5",
     "components/StandaloneBrowserControls.tsx": "28996487e114d694",
+    "components/coordinator/NeedsYouCardBodies.tsx": "dfb5fe49daca5fd2",
     "hooks/useTaskListCollection.ts": "866ce18a4db26078",
     "lib/issue-filters.ts": "50a41b1817b85af8",
     "lib/task-status-presentation.ts": "72cfe327e73f9644",

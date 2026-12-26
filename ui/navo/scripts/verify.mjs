@@ -306,8 +306,8 @@ async function screenChecks({ url, call, demo, browser }) {
       await page.getByRole("button", { name: "Tất cả", exact: true }).click();
       await settle((now) => now.length === all.length, "Tất cả không hiện lại đủ việc");
       for (const name of ["Marketing", "Kế toán"]) await page.getByRole("button", { name, exact: true }).click();
-      const two = await settle((now) => now.every((name) => ["Marketing", "Kế toán"].includes(name)), "Chọn hai bảng vẫn hiện bảng khác");
-      expect(new Set(two).size === 2, `Chỉ hiện ${[...new Set(two)]}`);
+      const wanted = all.filter((name) => ["Marketing", "Kế toán"].includes(name)).length;
+      const two = await settle((now) => now.length === wanted && new Set(now).size === 2 && now.every((name) => ["Marketing", "Kế toán"].includes(name)), "Chọn hai bảng không hiện đúng việc của hai bảng đó");
       return `ẩn CSKH còn ${without.length}/${all.length} việc và giữ khi mở lại, chọn Marketing với Kế toán hiện ${two.length} việc`;
     }),
   ]);
@@ -383,7 +383,7 @@ async function screenChecks({ url, call, demo, browser }) {
       expect(!(await pageTask()), "Người dùng đã có trang riêng từ trước");
       await page.goto(at("reports"));
       await page.getByLabel("Tự sắp xếp").click();
-      await page.locator(".navo-idea", { hasText: "Đang bị kẹt" }).click();
+      await page.getByRole("button", { name: "Đang bị kẹt", exact: true }).click();
       const task = await until(pageTask, "Không thấy việc giữ trang cá nhân");
       await until(() => call("GET", `/issues/${task.id}/documents/navo-reports`).catch(() => null), "Trang chưa được lưu");
       await page.locator('[data-navo-block="bi-ket"]').waitFor();

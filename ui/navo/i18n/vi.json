@@ -647,7 +647,7 @@
   "Create organization": "Tạo công ty",
   "View profile": "Xem hồ sơ",
   "Documentation": "Hướng dẫn",
-  "Workspace": "Menu",
+  "Workspace": "Chỗ làm",
   "Open sidebar": "Mở menu",
   "Close sidebar": "Đóng menu",
   "Mobile navigation": "Điều hướng",
@@ -1065,6 +1065,7 @@
    "Blocked": "Bị kẹt"
   },
   "components/Layout.tsx": {
+   "Workspace": "Menu",
    "Settings": "Cài đặt",
    "Agent": "Nhân sự AI",
    "Apps": "Công cụ",
