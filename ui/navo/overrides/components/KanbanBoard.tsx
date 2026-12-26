@@ -1,3 +1,4 @@
+import { LOCALE } from "@navo/lib/language";
 import { useMemo, useState } from "react";
 import {
   DndContext, DragOverlay, MouseSensor, TouchSensor, useDroppable, useSensor, useSensors,
@@ -19,6 +20,7 @@ import { companyUserDirectoryQueryOptions } from "@/lib/companyUserDirectoryQuer
 import { collectSubtreeLiveCounts } from "@/lib/liveIssueIds";
 import { Link, useParams } from "@/lib/router";
 import { cn } from "@/lib/utils";
+import { useBoardFilter } from "@navo/boardFilter";
 import { useBoardRef, useBoards } from "@navo/lib/ui";
 import {
   boardStatuses, KANBAN_COLUMN_INITIAL_VISIBLE_LIMIT, KANBAN_COLUMN_REVEAL_INCREMENT, resolveKanbanTargetStatus,
@@ -95,7 +97,7 @@ function PersonAvatar({ person }: { person: Person }) {
 function shortDate(value: Date | string | null | undefined) {
   if (!value) return null;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString("vi-VN", { day: "numeric", month: "numeric" });
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString(LOCALE, { day: "numeric", month: "numeric" });
 }
 
 interface CardContext {
@@ -182,6 +184,7 @@ export function KanbanBoard({
   const { projectId: routeBoard } = useParams<{ projectId?: string }>();
   const boards = useBoards();
   const boardRef = useBoardRef();
+  const { only } = useBoardFilter();
   const { data: directory } = useQuery(companyUserDirectoryQueryOptions(selectedCompanyId));
   const [dragging, setDragging] = useState<string | null>(null);
   const [extra, setExtra] = useState<Record<string, number>>({});
@@ -216,7 +219,7 @@ export function KanbanBoard({
     subtreeLive: useMemo(() => collectSubtreeLiveCounts(issues, liveIssueIds ?? new Set<string>()), [issues, liveIssueIds]),
     compact: compactCards,
   };
-  const currentBoard = routeBoard ? boards.find((board) => board.id === routeBoard || boardRef(board) === routeBoard) : undefined;
+  const currentBoard = routeBoard ? boards.find((board) => board.id === routeBoard || boardRef(board) === routeBoard) : only.length === 1 ? only[0] : undefined;
   const collapsed = new Set(collapsedStatuses);
   const active = dragging ? issues.find((issue) => issue.id === dragging) : undefined;
 

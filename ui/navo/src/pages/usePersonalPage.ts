@@ -6,7 +6,8 @@ import { issuesApi } from "@/api/issues";
 import { useCompany } from "@/context/CompanyContext";
 import { useCoordinatorWorkspaceEnabled } from "@/hooks/useCoordinatorWorkspaceEnabled";
 import { companyAgentsQuery } from "@/lib/company-agents-query";
-import { DEFAULT_PAGE, PAGE_GUIDE, PAGE_KEY, PAGE_NAME, readPage, writePage, type Page, type PageKind } from "./spec";
+import { PAGE_GUIDE } from "./guide";
+import { DEFAULT_PAGE, PAGE_KEY, PAGE_NAME, readPage, writePage, type Page } from "./spec";
 
 const marker = (userId: string) => `navo-page:${userId}`;
 
@@ -15,11 +16,11 @@ const marker = (userId: string) => `navo-page:${userId}`;
  * request, the agent's answer and every past version are kept where Paperclip
  * already keeps them, and no server change is needed.
  */
-export function usePersonalPage(kind: PageKind) {
+export function usePersonalPage() {
   const { selectedCompanyId: companyId } = useCompany();
   const { userId } = useCoordinatorWorkspaceEnabled();
   const client = useQueryClient();
-  const key = PAGE_KEY[kind];
+  const key = PAGE_KEY;
   const taskKey = ["navo", "page-task", companyId, userId];
   const { data: agents } = useQuery({ ...companyAgentsQuery(companyId ?? ""), enabled: !!companyId });
   /** The person who runs the company's agents takes page requests. */
@@ -75,7 +76,7 @@ export function usePersonalPage(kind: PageKind) {
     mutationFn: async (page: Page) => {
       const issue = await ensureTask();
       const saved = await issuesApi.upsertDocument(issue.id, key, {
-        title: PAGE_NAME[kind], format: "markdown", body: writePage(page), changeSummary: null,
+        title: PAGE_NAME, format: "markdown", body: writePage(page), changeSummary: null,
         baseRevisionId: document.data?.latestRevisionId ?? null,
       });
       return { issue, saved };
@@ -96,9 +97,9 @@ export function usePersonalPage(kind: PageKind) {
       if (helper && issue.assigneeAgentId !== helper.id && !issue.assigneeAgentId) await issuesApi.update(issue.id, { assigneeAgentId: helper.id });
       // The agent starts from what the person sees, also when that is still the default page.
       if (!document.data) {
-        await issuesApi.upsertDocument(issue.id, key, { title: PAGE_NAME[kind], format: "markdown", body: writePage(page), changeSummary: null, baseRevisionId: null });
+        await issuesApi.upsertDocument(issue.id, key, { title: PAGE_NAME, format: "markdown", body: writePage(page), changeSummary: null, baseRevisionId: null });
       }
-      await issuesApi.addComment(issue.id, `${PAGE_NAME[kind]} (\`${key}\`): ${text}`, true);
+      await issuesApi.addComment(issue.id, `${PAGE_NAME} (\`${key}\`): ${text}`, true);
       if (issue.status === "backlog") await issuesApi.update(issue.id, { status: "todo" });
       return issue;
     },
@@ -108,7 +109,7 @@ export function usePersonalPage(kind: PageKind) {
   });
 
   const read = useMemo(() => readPage(document.data?.body), [document.data?.body]);
-  const page = read?.page ?? DEFAULT_PAGE[kind];
+  const page = read?.page ?? DEFAULT_PAGE;
   const lastAsk = [...(comments.data ?? [])].filter((comment) => comment.authorUserId === userId && comment.body.includes(`\`${key}\``))
     .sort((a, b) => Date.parse(String(b.createdAt)) - Date.parse(String(a.createdAt)))[0];
   const answered = lastAsk && ((comments.data ?? []).some((comment) => comment.authorAgentId && Date.parse(String(comment.createdAt)) > Date.parse(String(lastAsk.createdAt)))

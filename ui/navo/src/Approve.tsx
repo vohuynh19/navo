@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronLeft, ChevronRight, History, List } from "lucide-react";
 import type { AttentionItem } from "@paperclipai/shared";
@@ -32,9 +32,9 @@ export function useApprovalQueue() {
 }
 
 /**
- * One card at a time. The card itself is Paperclip's, with every action, undo
- * and keyboard rule it has; NAVO shows only the chosen one and puts the thing
- * being approved right under it.
+ * One decision fills the page: the ask, what it is about, and the answer pinned
+ * to the bottom edge. The decision itself is Paperclip's, with every action,
+ * undo and keyboard rule it has; NAVO shows only the chosen one.
  */
 export function Approve() {
   const { setBreadcrumbs } = useBreadcrumbs();
@@ -55,6 +55,29 @@ export function Approve() {
     setChosen(target.id);
   };
   useEffect(() => { if (found >= 0) setLastIndex(found); }, [found]);
+
+  // A sideways swipe turns the page, unless it scrolls something wide or starts in a text box.
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const swipeStart = (event: TouchEvent) => {
+    const point = event.touches[0];
+    let node = event.target as HTMLElement | null;
+    while (node && node !== event.currentTarget && !(node.scrollWidth > node.clientWidth + 4 && getComputedStyle(node).overflowX !== "visible") && !node.matches("textarea, input")) node = node.parentElement;
+    touch.current = point && node === event.currentTarget ? { x: point.clientX, y: point.clientY } : null;
+  };
+  const swipeEnd = (event: TouchEvent) => {
+    const from = touch.current;
+    const point = event.changedTouches[0];
+    touch.current = null;
+    if (!from || !point || showAll) return;
+    const across = point.clientX - from.x;
+    if (Math.abs(across) > 60 && Math.abs(across) > 2 * Math.abs(point.clientY - from.y)) go(index + (across < 0 ? 1 : -1));
+  };
+  const scroller = useRef<HTMLDivElement>(null);
+  const currentId = current?.id;
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+    if (window.innerWidth < 768) window.scrollTo({ top: 0 });
+  }, [currentId]);
 
   const links = (
     <div className="ml-auto flex items-center gap-1">
@@ -78,8 +101,8 @@ export function Approve() {
       <aside className="navo-queue" aria-label="Đang chờ duyệt">
         {items.map((item, position) => <QueueRow key={item.id} item={item} active={item.id === current?.id} onOpen={() => go(position)} />)}
       </aside>
-      <div className="navo-approve-main">
-        <div className="flex h-8 items-center gap-1">
+      <div className="navo-approve-main" onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
+        <div className="navo-approve-top">
           {items.length > 1 && !showAll ? <>
             <Button variant="ghost" size="icon-sm" aria-label="Thẻ trước" disabled={index === 0} onClick={() => go(index - 1)}><ChevronLeft className="size-4" /></Button>
             <span className="min-w-12 text-center text-sm tabular-nums text-muted-foreground" data-navo-position>{index + 1} / {items.length}</span>
@@ -87,8 +110,10 @@ export function Approve() {
           </> : null}
           {links}
         </div>
-        <CoordinatorNeedsYou />
-        {current && !showAll ? <Subject key={current.id} item={current} /> : null}
+        <div ref={scroller} className="navo-approve-page">
+          <CoordinatorNeedsYou />
+          {current && !showAll ? <Subject key={current.id} item={current} /> : null}
+        </div>
       </div>
     </div>
   );

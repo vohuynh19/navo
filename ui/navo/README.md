@@ -25,9 +25,10 @@ Lấy bản mới của Paperclip: [docs/update.md](docs/update.md).
 | Chỗ | Để làm gì |
 |---|---|
 | `overrides/<đường dẫn>` | Thay cho `ui/src/<đường dẫn>` lúc build. File gốc vẫn gọi được bằng `@upstream/<đường dẫn>` |
-| `src/` | Phần riêng của NAVO: thanh bên, màn Duyệt, bảng, trang cá nhân |
+| `src/` | Phần riêng của NAVO: thanh bên, màn Duyệt, bảng, việc mở bên cạnh, báo cáo riêng |
 | `styles/navo.css` | Màu, khoảng cách, bo góc |
-| `i18n/vi.json` | Bản dịch, áp lúc build. Chữ chưa có trong đây hiện tiếng Anh |
+| `i18n/vi.json` | Tiếng Việt cho chữ của Paperclip, áp lúc build. Chữ chưa có trong đây hiện tiếng Anh |
+| `i18n/en.json` | Tiếng Anh cho chữ của NAVO |
 | `plugins/` | Ba plugin Vite làm các việc trên |
 | `scripts/` | Chạy, kiểm tra, ghi nhận bản Paperclip |
 
@@ -39,4 +40,4 @@ Lấy bản mới của Paperclip: [docs/update.md](docs/update.md).
 | Việc, kể cả cuộc hội thoại với khách | Issue |
 | Thẻ chờ duyệt | Decision |
 | Quy trình, mỗi lần chạy mở một việc | Routine |
-| Trang chủ và Báo cáo của từng người | Hai tài liệu JSON trong một việc riêng tư. Định dạng ở `src/pages/spec.ts` |
+| Báo cáo của từng người | Một tài liệu JSON trong một việc riêng tư. Định dạng ở `src/pages/spec.ts` |

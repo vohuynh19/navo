@@ -8,6 +8,7 @@ const TYPES: Record<string, string> = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".ico": "image/x-icon",
+  ".js": "text/javascript",
   ".webmanifest": "application/manifest+json",
 };
 
@@ -32,11 +33,9 @@ export function navoBrand({ navoDir, uiSrcDir }: { navoDir: string; uiSrcDir: st
           .replaceAll('content="Paperclip"', `content="${BRAND.name}"`)
           // NAVO opens in light mode; the account menu still offers dark and system.
           .replace('const fallback = prefersDark ? "dark" : "light";', 'const fallback = "light";')
-          .replace(/Paperclip (couldn’t start)/g, `${BRAND.name} không mở được`)
-          .replace("Paperclip is taking longer to load", `${BRAND.name} đang tải lâu hơn bình thường`)
-          .replaceAll("Part of the app failed to load. Check your connection and reload this page to try again.", "Kiểm tra kết nối rồi tải lại trang.")
-          .replace("You can keep waiting, or reload this page to try again.", "Bạn có thể chờ thêm hoặc tải lại trang.")
-          .replace("Reload page", "Tải lại");
+          // The language is known before anything else runs.
+          .replace("<head>", '<head>\n    <script src="/navo-lang.js"></script>')
+          .replace(/Paperclip (couldn’t start|is taking longer to load)/g, `${BRAND.name} $1`);
       },
     },
     transform(code, id) {

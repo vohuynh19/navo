@@ -1,8 +1,10 @@
 import { useCompany } from "@/context/CompanyContext";
 import { useCoordinatorWorkspaceEnabled } from "@/hooks/useCoordinatorWorkspaceEnabled";
 import { Navigate, useLocation } from "@/lib/router";
-import { BoardTabs } from "@navo/BoardTabs";
+import { normalizeTaskViewKey, taskView } from "@/lib/task-views";
+import { BoardFilter } from "@navo/BoardTabs";
 import { preferBoardView } from "@navo/lib/ui";
+import { WithPeek } from "@navo/Peek";
 import { Issues as UpstreamIssues } from "@upstream/pages/Issues";
 
 export * from "@upstream/pages/Issues";
@@ -16,10 +18,12 @@ export function Issues() {
   if (selectedCompanyId && userId) {
     preferBoardView(JSON.stringify(["paperclip:coordinator-task-layout:v1", selectedCompanyId, userId]), "board");
   }
+  // "Mine" and the other personal views are Paperclip's inbox, which boards do not narrow.
+  const view = normalizeTaskViewKey(new URLSearchParams(search).get("view"));
   return (
-    <div className="navo-board-page">
-      <BoardTabs activeId={null} />
+    <WithPeek className="navo-board-page">
+      {view && taskView(view).surface === "inbox" ? null : <BoardFilter />}
       {loaded ? <UpstreamIssues key={userId ?? "guest"} /> : null}
-    </div>
+    </WithPeek>
   );
 }

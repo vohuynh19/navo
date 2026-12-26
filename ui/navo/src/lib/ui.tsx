@@ -13,11 +13,11 @@ export function NavoMark({ className }: { className?: string }) {
   );
 }
 
-/** A NAVO board is a Paperclip project. */
+/** A NAVO board is a Paperclip project. The server names the private one in English. */
 export function useBoards(): Project[] {
   const { selectedCompanyId } = useCompany();
   const { data } = useQuery({ ...companyProjectsQuery(selectedCompanyId ?? ""), enabled: !!selectedCompanyId });
-  return useMemo(() => [...(data ?? [])].sort((a, b) => Date.parse(String(a.createdAt)) - Date.parse(String(b.createdAt))), [data]);
+  return useMemo(() => (data ?? []).map((project) => (project.personalOwnerUserId ? { ...project, name: "Việc riêng của tôi" } : project)).sort((a, b) => Date.parse(String(a.createdAt)) - Date.parse(String(b.createdAt))), [data]);
 }
 
 export function useBoardRef() {

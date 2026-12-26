@@ -8,8 +8,9 @@ import { useCoordinatorAttentionCount } from "@/hooks/useCoordinatorAttentionCou
 import { Link, useActiveCompanyPrefix, useLocation } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { SidebarAccountMenu } from "@upstream/components/SidebarAccountMenu";
+import { LanguageSwitch } from "./lib/language";
 import { NavoMark } from "./lib/ui";
-import { isActive, MAIN, MORE, SETTINGS, type NavEntry } from "./nav";
+import { HOME, isActive, MAIN, MORE, SETTINGS, type NavEntry } from "./nav";
 
 /** Paperclip only knows its own route names, so NAVO's own pages carry the company prefix themselves. */
 export function useNavHref() {
@@ -45,7 +46,7 @@ export function Rail() {
   const moreActive = !MAIN.some((entry) => isActive(entry, pathname)) && MORE.some((entry) => isActive(entry, pathname));
   return (
     <aside className="navo-rail" aria-label="NAVO">
-      <Link to="/dashboard" className="navo-logo" aria-label="NAVO"><NavoMark className="size-8" /></Link>
+      <Link to={HOME} className="navo-logo" aria-label="NAVO"><NavoMark className="size-8" /></Link>
       <button type="button" className="navo-new" onClick={() => openNewIssue()} aria-label="Việc mới" title="Việc mới"><Plus className="size-5" /></button>
       <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto" aria-label="Chính">
         {MAIN.map((entry) => <RailItem key={entry.to} entry={entry} badge={entry.to === "/decisions" ? waiting : 0} />)}
@@ -61,6 +62,7 @@ export function Rail() {
                 <Icon className="size-4 shrink-0 text-muted-foreground" />{label}
               </Link>
             ))}
+            <LanguageSwitch className="col-span-2 mt-1" />
           </PopoverContent>
         </Popover>
       </nav>

@@ -92,30 +92,75 @@
 .navo-add { display: flex; align-items: center; gap: 8px; padding: 11px 13px; border: 1px dashed color-mix(in srgb, var(--foreground) 16%, transparent); border-radius: 13px; font-size: 14px; color: var(--muted-foreground); }
 .navo-add:hover { color: var(--foreground); border-color: color-mix(in srgb, var(--foreground) 40%, transparent); }
 
+/* A board in the filter: the name picks it, the eye hides it. */
+.navo-switch { position: relative; gap: 0; padding: 0; }
+.navo-switch > button:first-child { display: inline-flex; height: 100%; align-items: center; gap: 8px; padding: 0 12px; }
+/* The eye takes the dot's place on hover, so the name never moves or hides. */
+.navo-switch > .navo-hide { position: absolute; inset: 0 auto 0 0; display: grid; width: 28px; place-items: center; border-radius: 9px; opacity: 0; }
+.navo-switch:hover .navo-hide, .navo-hide:focus-visible { opacity: 1; }
+.navo-switch:not(.navo-switch-off):is(:hover, :has(.navo-hide:focus-visible)) .navo-dot { visibility: hidden; }
+.navo-switch-off { padding-right: 10px; opacity: .55; }
+.navo-switch-off > button:first-child { padding-right: 6px; text-decoration: line-through; }
+@media (hover: none) { .navo-switch > .navo-hide { display: none; } }
+
+/* ── Open task beside the board ── */
+#main-content:has(.navo-peek) { margin-right: var(--navo-peek); }
+:root { --navo-peek: clamp(420px, 40vw, 640px); }
+.navo-peek { position: fixed; inset: 0 0 0 auto; z-index: 20; display: flex; width: var(--navo-peek); flex-direction: column; border-left: 1px solid var(--border); background: var(--background); animation: navo-peek .18s ease-out; }
+@keyframes navo-peek { from { translate: 24px 0; opacity: 0; } }
+.navo-peek-top { display: flex; height: 57px; flex: none; align-items: center; gap: 4px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--border); }
+.navo-peek-tabs { display: flex; padding: 3px; border-radius: 11px; background: var(--navo-tray); font-size: 14px; }
+.navo-peek-tabs button { height: 30px; padding: 0 12px; border-radius: 8px; color: var(--muted-foreground); }
+.navo-peek-tabs button[aria-pressed="true"] { background: var(--background); color: var(--foreground); box-shadow: 0 1px 3px #0000001f; }
+.navo-peek-body { min-height: 0; flex: 1; padding: 0 16px 12px; overflow-y: auto; }
+.navo-peek-body.hidden { display: none; }
+.navo-peek-details { min-height: 0; flex: 1; overflow-y: auto; }
+.navo-card[data-open] { box-shadow: 0 0 0 2px var(--foreground); }
+
 /* ── Approve ── */
-.navo-approve { display: grid; grid-template-columns: 280px minmax(0, 720px); justify-content: center; gap: 40px; }
-.navo-queue { display: flex; flex-direction: column; gap: 4px; }
+/* The decision is the page: no card, no gutter, the answer on the bottom edge. */
+#main-content:has(> .navo-approve) { padding: 0; }
+.navo-approve { display: grid; grid-template-columns: 296px minmax(0, 1fr); height: 100%; }
+.navo-queue { display: flex; min-height: 0; flex-direction: column; gap: 4px; padding: 24px 16px 24px var(--main-content-gutter); overflow-y: auto; border-right: 1px solid var(--border); }
 .navo-queue-row { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border-radius: 12px; text-align: left; color: var(--foreground); }
 .navo-queue-row:hover { background: var(--muted); }
 .navo-queue-active, .navo-queue-active:hover { background: var(--muted-highlight); }
-.navo-approve-main { display: flex; min-width: 0; flex-direction: column; gap: 14px; }
+.navo-approve-main { position: relative; display: flex; min-width: 0; min-height: 0; flex-direction: column; }
+.navo-approve-top { display: flex; height: 64px; flex: none; align-items: center; gap: 4px; padding: 0 var(--main-content-gutter) 0 calc(var(--main-content-gutter) - 8px); }
+.navo-approve-page { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 24px; padding: 4px var(--main-content-gutter) 40px; overflow-y: auto; }
 .navo-approve-empty { display: flex; min-height: 60vh; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
-/* One card on screen: Paperclip's list tools and counts have nothing to do here. */
+/* One decision on screen: Paperclip's list tools and counts have nothing to do here. */
 .navo-approve:not([data-all]) :is([data-canonical-toolbar="inbox"], [data-inbox-folders], [data-needs-you-summary], [data-needs-you-section]),
 .navo-approve [data-inbox-folders] { display: none; }
 .navo-approve:not([data-all]) .coordinator-needs-you, .navo-approve:not([data-all]) .coordinator-needs-you * { --tw-space-y-reverse: 0; }
 .navo-approve:not([data-all]) .coordinator-needs-you > *, .navo-approve:not([data-all]) .coordinator-needs-you [role="group"] > * { margin-block: 0; }
-.navo-approve[data-all] { grid-template-columns: minmax(0, 720px); }
+.navo-approve[data-all] { grid-template-columns: minmax(0, 1fr); }
 .navo-approve[data-all] .navo-queue { display: none; }
-.navo-approve .coordinator-decision-card { padding: 22px; border-radius: 18px; }
-.navo-approve .coordinator-decision-card h2 { font-size: 20px; font-weight: 500; line-height: 28px; }
-.navo-subject { display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 18px; background: var(--navo-tray); }
+.navo-approve:not([data-all]) .coordinator-needs-you:not([data-coordinator-decision-history]) > :not([role="toolbar"], [data-inbox-folders]) { max-width: none; }
+.navo-approve:not([data-all]) {
+  .coordinator-task-commitment, .coordinator-task-commitment-content, .coordinator-decision-card { position: static; overflow: visible; border: 0; background: none; box-shadow: none; animation: none; }
+  .coordinator-decision-card { padding: 0; }
+  .coordinator-decision-card :is(h2, [data-decision-prompt], [data-decision-prompt] p) { font-size: 28px; font-weight: 600; line-height: 36px; letter-spacing: -.025em; }
+  .coordinator-decision-card :is(h2 + p, [data-decision-note], [data-decision-note] p) { font-size: 17px; line-height: 26px; }
+  .coordinator-decision-card [data-needs-you-panel] { gap: 12px; padding: 18px; border-radius: 16px; background: var(--navo-tray); }
+  .coordinator-decision-card [data-needs-you-panel] :is(p, label, .text-foreground) { font-size: 16px; line-height: 25px; }
+  .coordinator-decision-card [data-decision-footer] { padding-top: 4px; }
+  /* The answer. Its nearest positioned ancestor is .navo-approve-main, so it stays put while the page scrolls. */
+  [data-decision-actions] { position: absolute; inset: auto 0 0; z-index: 10; margin: 0; padding: 14px var(--main-content-gutter); border-top: 1px solid var(--border); background: var(--background); }
+  [data-decision-actions] :is(button, a):is([data-slot="button"], [data-variant]) { min-height: 44px; padding-inline: 20px; border-radius: 12px; font-size: 15px; }
+}
+.navo-approve-main:not(:has([data-decision-actions])) .navo-approve-page, .navo-approve[data-all] .navo-approve-page { margin-bottom: 0; }
+.navo-approve:not([data-all]) .navo-approve-page { margin-bottom: 73px; }
+.navo-subject { display: flex; flex-direction: column; gap: 14px; padding-top: 24px; border-top: 1px solid var(--border); }
 
 /* ── Personal pages ── */
-.navo-page { display: flex; max-width: 1080px; flex-direction: column; gap: 20px; margin: 0 auto; }
+.navo-page { display: flex; flex-direction: column; gap: 20px; }
 .navo-ask { display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--background); box-shadow: 0 1px 3px #0000000a; }
 .navo-ask:focus-within { border-color: color-mix(in srgb, var(--foreground) 45%, transparent); }
-.navo-ask input { min-width: 0; height: 36px; flex: 1; background: none; font-size: 15px; outline: none; }
+.navo-ask { align-items: flex-end; }
+/* Grows with the words, so a long request stays readable while it is spoken; past the limit it scrolls to the newest. */
+.navo-ask textarea { min-width: 0; min-height: 36px; max-height: 40dvh; flex: 1; padding: 7px 0; resize: none; field-sizing: content; background: none; font-size: 16px; line-height: 22px; outline: none; }
+.navo-ask-live { border-color: var(--foreground); }
 .navo-idea { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; background: var(--muted); font-size: 13px; }
 .navo-idea:hover { background: var(--muted-highlight); }
 .navo-pending { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 12px; background: var(--muted); font-size: 14px; }
@@ -149,12 +194,22 @@
 .navo-table td { padding: 8px; border-top: 1px solid var(--border); }
 
 @media (max-width: 1100px) {
-  .navo-approve { grid-template-columns: 220px minmax(0, 1fr); gap: 24px; }
+  .navo-approve { grid-template-columns: 230px minmax(0, 1fr); }
 }
 @media (max-width: 767px) {
-  .navo-approve { grid-template-columns: minmax(0, 1fr); }
+  /* The phone scrolls the page itself; the answer sits on the tab bar and drops with it. */
+  .navo-approve { display: block; height: auto; min-height: calc(100dvh - var(--mobile-nav-height) - env(safe-area-inset-top)); padding-bottom: 150px; }
   .navo-queue { display: none; }
-  .navo-approve .coordinator-decision-card, .navo-subject { padding: 16px; }
+  .navo-approve-top { position: sticky; top: env(safe-area-inset-top); z-index: 9; padding: 0 10px; background: var(--background); }
+  .navo-approve .navo-approve-page { margin: 0; padding: 12px 20px 24px; overflow: visible; }
+  .navo-approve:not([data-all]) [data-decision-actions] { position: fixed; bottom: var(--navo-answer-bottom); z-index: 20; padding: 12px 16px; transition: bottom .2s; }
+  #main-content { --navo-answer-bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); }
+  #main-content[data-mobile-nav="hidden"] { --navo-answer-bottom: 0px; }
+  #main-content[data-mobile-nav="hidden"] [data-decision-actions] { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .navo-approve:not([data-all]) [data-decision-actions] > [data-testid="confirmation-actions"] { width: 100%; flex-wrap: nowrap; }
+  .navo-approve:not([data-all]) [data-decision-actions] :is(button, a):is([data-slot="button"], [data-variant]) { min-height: 50px; flex: 1 1 auto; padding-inline: 12px; font-size: 16px; }
+  /* Notices rise above the answer instead of covering it. */
+  :root:has(.navo-approve [data-decision-actions]) .fixed.max-w-sm.z-\(--z-120\) { margin-bottom: 76px; }
   .navo-blocks { grid-template-columns: minmax(0, 1fr); }
   .navo-block > .navo-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .navo-board { gap: 12px; scroll-snap-type: x mandatory; scroll-padding-inline: var(--main-content-gutter); }
@@ -164,6 +219,40 @@
   .navo-live, .navo-thinking path { animation: none; }
   .navo-thinking path { stroke-dasharray: none; }
 }
+
+/* ── One frame for every screen ── */
+/* The header names the screen; under it content starts and ends at the same two lines, whatever width Paperclip gave that page. */
+#main-content > :is(.max-w-7xl, .max-w-6xl, .max-w-5xl, .max-w-4xl, .max-w-3xl), .navo-settings > .max-w-6xl { max-width: none; margin-inline: 0; }
+#main-content h1:is(.text-3xl):not([data-slot="dialog-title"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.navo-language { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border-radius: 12px; background: var(--navo-tray); font-size: 13px; }
+.navo-language > svg { margin-right: 4px; }
+.navo-language button { min-height: 32px; flex: 1; border-radius: 9px; color: var(--muted-foreground); }
+.navo-language button[aria-pressed="true"] { background: var(--navo-card); color: var(--foreground); box-shadow: 0 1px 3px #0000001f; }
+
+/* ── Phone frame ── */
+.app-breadcrumb:has(> .navo-title) { position: static; background: none; backdrop-filter: none; }
+.navo-title { display: flex; align-items: center; gap: 8px; padding: 18px 16px 0; }
+.navo-title h1 { font-size: 28px; font-weight: 600; line-height: 36px; letter-spacing: -.025em; }
+.navo-bar { display: flex; height: 48px; align-items: center; gap: 2px; padding: 0 6px; }
+.navo-bar h1 { font-size: 16px; font-weight: 500; }
+/* Without a header, pages scroll up to the clock and battery: keep that strip clean. */
+.paperclip-app-shell[data-mobile]::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 25; height: env(safe-area-inset-top); background: var(--background); }
+/* Paperclip's side drawer, as a sheet from the bottom edge. */
+:root[data-navo] [data-mobile-drawer] { inset: auto 0 0; max-height: 88dvh; padding: 0 0 env(safe-area-inset-bottom); border-radius: 22px 22px 0 0; box-shadow: 0 -8px 40px #00000024; transition: translate .28s cubic-bezier(.2, .9, .3, 1), visibility .28s; }
+:root[data-navo] [data-mobile-drawer][inert] { translate: 0 105%; visibility: hidden; }
+/* On pages with a menu of their own, the main menu stays one tap away. */
+:root[data-navo] [data-mobile-drawer] :is(.w-60, [data-slot="mobile-drawer-switcher"]) { width: 100%; border-right: 0; }
+.navo-menu { display: flex; width: 100%; height: 100%; flex-direction: column; gap: 12px; padding-bottom: 12px; overflow-y: auto; }
+.navo-menu-top { display: flex; flex-direction: column; padding: 0 12px; }
+.navo-menu-top > :last-child { flex: none; height: 52px; }
+.navo-grip { display: grid; height: 24px; place-items: center; }
+.navo-grip::before { content: ""; width: 38px; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--foreground) 18%, transparent); }
+.navo-menu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 16px; }
+.navo-menu-item { display: flex; min-height: 76px; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; background: var(--navo-tray); font-size: 13px; line-height: 16px; text-align: center; }
+.navo-menu-active { background: var(--foreground); color: var(--background); }
+.navo-menu-app { display: flex; gap: 8px; padding: 0 16px; }
+.navo-menu-app button { display: flex; min-width: 0; flex: 1; align-items: center; justify-content: center; gap: 6px; padding: 10px 4px; border: 1px solid var(--border); border-radius: 12px; font-size: 13px; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { :root[data-navo] [data-mobile-drawer] { transition: none; } }
 
 /* ── Paperclip's own pages, quieter ── */
 .navo-settings:not([data-advanced]) [data-testid="company-settings-decisions-section"] ~ * { display: none; }

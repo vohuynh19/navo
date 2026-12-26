@@ -4,7 +4,6 @@
  * document. `PAGE_GUIDE` is the only description of the format agents get, so
  * keep it in step with `readPage`.
  */
-export type PageKind = "home" | "reports";
 
 export const METRICS = {
   "approvals": "Chờ bạn duyệt",
@@ -41,7 +40,7 @@ export type Block = Base & (
 );
 export interface Page { version: 1; blocks: Block[] }
 
-const STATUSES = ["backlog", "todo", "in_progress", "in_review", "blocked", "done", "cancelled"];
+export const STATUSES = ["backlog", "todo", "in_progress", "in_review", "blocked", "done", "cancelled"];
 
 const str = (value: unknown, max = 200) => (typeof value === "string" || typeof value === "number" ? String(value).slice(0, max) : undefined);
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
@@ -129,29 +128,7 @@ export const GALLERY: Block[] = [
 ];
 const from = (...ids: string[]) => GALLERY.filter((block) => ids.includes(block.id));
 
-export const DEFAULT_PAGE: Record<PageKind, Page> = {
-  home: { version: 1, blocks: from("duyet", "so-lieu", "viec-cua-toi", "quy-trinh") },
-  reports: { version: 1, blocks: from("so-lieu", "tasks_by_board", "runs_by_day", "cost_by_agent", "cost_by_board") },
-};
+export const DEFAULT_PAGE: Page = { version: 1, blocks: from("so-lieu", "tasks_by_board", "runs_by_day", "cost_by_agent", "cost_by_board") };
 
-export const PAGE_NAME: Record<PageKind, string> = { home: "Trang chủ", reports: "Báo cáo" };
-export const PAGE_KEY: Record<PageKind, string> = { home: "navo-home", reports: "navo-reports" };
-
-export const PAGE_GUIDE = `Việc này giữ trang chủ và trang báo cáo riêng của một người trong NAVO.
-Khi người đó bình luận một yêu cầu, hãy sửa đúng tài liệu được nhắc tới rồi trả lời ngắn gọn là đã đổi gì.
-
-- Trang chủ: tài liệu \`navo-home\`. Báo cáo: tài liệu \`navo-reports\`.
-- Mỗi tài liệu là một khối \`\`\`json chứa \`{"version":1,"blocks":[…]}\`. Đọc bản hiện tại trước, giữ nguyên các ô người dùng không nhắc tới.
-- Mỗi ô có \`id\` không trùng, \`title\`, \`type\`, và \`wide: true\` nếu cần rộng hết trang.
-
-Các loại ô:
-- \`approvals\`: thẻ chờ người này duyệt. \`limit\`.
-- \`tasks\`: danh sách việc. \`mine\`, \`board\` (tên bảng), \`label\`, \`status\` (${STATUSES.join(", ")}), \`limit\`.
-- \`routines\`: quy trình đang chạy. \`limit\`.
-- \`metrics\`: \`items\`, mỗi mục có \`label\` và \`source\` (${Object.keys(METRICS).join(", ")}) hoặc \`value\` do bạn điền.
-- \`chart\`: \`source\` (${Object.keys(CHARTS).join(", ")}) hoặc \`points\` dạng \`[{"label":"T2","value":12}]\` kèm \`unit\`.
-- \`table\`: \`columns\`, \`rows\`.
-- \`note\`: \`text\` dạng markdown.
-
-Số nào NAVO không tự có (doanh thu, quảng cáo, tồn kho) thì lấy bằng công cụ được cấp, điền vào \`value\`, \`points\` hoặc \`rows\`, và ghi \`asOf\` là thời điểm lấy số.
-Không bịa số. Chưa lấy được thì nói rõ cần kết nối công cụ nào. Nếu số cần cập nhật đều, hãy đề xuất một quy trình.`;
+export const PAGE_NAME = "Báo cáo";
+export const PAGE_KEY = "navo-reports";

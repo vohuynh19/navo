@@ -1,8 +1,9 @@
-import { PersonalPage } from "@navo/pages/PersonalPage";
+import { Navigate } from "@/lib/router";
+import { HOME } from "@navo/nav";
 
 export * from "@upstream/pages/Dashboard";
 
-/** Paperclip's dashboard route is NAVO's personal home. */
+/** NAVO has no separate home: every way into Paperclip's dashboard lands on Approve. */
 export function Dashboard() {
-  return <PersonalPage kind="home" />;
+  return <Navigate to={HOME} replace />;
 }

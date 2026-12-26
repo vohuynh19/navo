@@ -3,6 +3,7 @@
   "replaced": {
     "components/AnimatedPaperclipIcon.tsx": "9b50c76259aad626",
     "components/AnnouncementWell.tsx": "bdf60491c538f031",
+    "components/BreadcrumbBar.tsx": "791d9203a79dbf67",
     "components/CompanySettingsSidebar.tsx": "1ed1085d7db29863",
     "components/KanbanBoard.tsx": "0516075e0864f4ae",
     "components/MobileBottomNav.tsx": "7e8c56436c65ff55",
@@ -10,6 +11,9 @@
     "components/SidebarAccountMenu.tsx": "9f2e3687e692a501",
     "components/SidebarConnectApps.tsx": "60c0625a077e3c0e",
     "components/SidebarShell.tsx": "4be00f8f041071a5",
+    "components/StandaloneBrowserControls.tsx": "28996487e114d694",
+    "hooks/useTaskListCollection.ts": "866ce18a4db26078",
+    "lib/issue-filters.ts": "50a41b1817b85af8",
     "lib/task-status-presentation.ts": "72cfe327e73f9644",
     "pages/CompanySettings.tsx": "ec34feb7b97bbe36",
     "pages/Dashboard.tsx": "f7cdda65476a17ed",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpRight, Mic, Plus, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useBreadcrumbs } from "@/context/BreadcrumbContext";
@@ -6,21 +6,18 @@ import { usePageContentReady } from "@/hooks/usePageContentReady";
 import { Link } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { BlockView } from "./Blocks";
-import { DEFAULT_PAGE, GALLERY, PAGE_NAME, type Block, type PageKind } from "./spec";
+import { DEFAULT_PAGE, GALLERY, PAGE_NAME, type Block } from "./spec";
 import { usePersonalPage } from "./usePersonalPage";
 import { useVoice } from "./useVoice";
 
 const LINK: Partial<Record<Block["type"], string>> = { approvals: "/decisions", tasks: "/issues?view=all", routines: "/routines" };
-const IDEAS: Record<PageKind, string[]> = {
-  home: ["Đưa việc đang bị kẹt lên đầu", "Thêm việc của bảng Marketing", "Bỏ phần quy trình"],
-  reports: ["Thêm doanh thu theo ngày của tuần này", "So chi phí quảng cáo với số đơn", "Tóm tắt tuần này trong 5 dòng"],
-};
+const IDEAS = ["Thêm doanh thu theo ngày của tuần này", "So chi phí quảng cáo với số đơn", "Đưa việc đang bị kẹt lên đầu", "Tóm tắt tuần này trong 5 dòng"];
 
-export function PersonalPage({ kind }: { kind: PageKind }) {
+export function PersonalPage() {
   const { setBreadcrumbs } = useBreadcrumbs();
-  const { page, broken, dropped, ready, helper, task, pending, save, ask } = usePersonalPage(kind);
+  const { page, broken, dropped, ready, helper, task, pending, save, ask } = usePersonalPage();
   const [editing, setEditing] = useState(false);
-  useEffect(() => setBreadcrumbs([{ label: PAGE_NAME[kind] }]), [kind, setBreadcrumbs]);
+  useEffect(() => setBreadcrumbs([{ label: PAGE_NAME }]), [setBreadcrumbs]);
   usePageContentReady(ready);
   if (!ready) return null;
 
@@ -36,8 +33,8 @@ export function PersonalPage({ kind }: { kind: PageKind }) {
   const failure = save.error ?? ask.error;
 
   return (
-    <div className="navo-page" data-navo-page={kind}>
-      <Ask kind={kind} busy={ask.isPending} disabled={!helper} onAsk={(text, done) => ask.mutate(text, { onSuccess: done })}
+    <div className="navo-page" data-navo-page="reports">
+      <Ask busy={ask.isPending} disabled={!helper} onAsk={(text, done) => ask.mutate(text, { onSuccess: done })}
         editing={editing} onEdit={() => setEditing(!editing)} />
       {pending ? (
         <Link to={`/issues/${task?.identifier ?? task?.id}`} className="navo-pending"><span className="navo-live" /><span className="min-w-0 flex-1 truncate">{pending}</span><ArrowUpRight className="size-4" /></Link>
@@ -64,31 +61,47 @@ export function PersonalPage({ kind }: { kind: PageKind }) {
       {editing ? (
         <div className="flex flex-wrap gap-2" aria-label="Thêm ô">
           {missing.map((option) => <button key={option.id} type="button" className="navo-idea" disabled={save.isPending} onClick={() => store([...blocks, option])}><Plus className="size-3.5" />{option.title}</button>)}
-          <button type="button" className="navo-idea" disabled={save.isPending} onClick={() => store(DEFAULT_PAGE[kind].blocks)}>Về mặc định</button>
+          <button type="button" className="navo-idea" disabled={save.isPending} onClick={() => store(DEFAULT_PAGE.blocks)}>Về mặc định</button>
         </div>
       ) : null}
     </div>
   );
 }
 
-function Ask({ kind, busy, disabled, editing, onEdit, onAsk }: {
-  kind: PageKind; busy: boolean; disabled: boolean; editing: boolean; onEdit: () => void; onAsk: (text: string, done: () => void) => void;
+function Ask({ busy, disabled, editing, onEdit, onAsk }: {
+  busy: boolean; disabled: boolean; editing: boolean; onEdit: () => void; onAsk: (text: string, done: () => void) => void;
 }) {
   const [text, setText] = useState("");
   const [focused, setFocused] = useState(false);
-  const voice = useVoice(setText);
-  const send = () => { if (text.trim() && !busy && !disabled) onAsk(text.trim(), () => setText("")); };
+  const voice = useVoice(text, setText);
+  const box = useRef<HTMLTextAreaElement>(null);
+  // While listening, the caret stays behind the last word heard and in view.
+  useLayoutEffect(() => {
+    const field = box.current;
+    if (!field) return;
+    if (!CSS.supports("field-sizing", "content")) {
+      field.style.height = "auto";
+      field.style.height = `${field.scrollHeight}px`;
+    }
+    if (!voice.listening) return;
+    field.focus({ preventScroll: true });
+    field.setSelectionRange(field.value.length, field.value.length);
+    field.scrollTop = field.scrollHeight;
+  }, [text, voice.listening]);
+  const send = () => { if (voice.listening) voice.toggle(); if (text.trim() && !busy && !disabled) onAsk(text.trim(), () => setText("")); };
   return (
     <div className="space-y-2" onFocus={() => setFocused(true)}>
-      <form className="navo-ask" onSubmit={(event) => { event.preventDefault(); send(); }}>
-        <input value={text} onChange={(event) => setText(event.target.value)} disabled={disabled} aria-label="Bạn muốn trang này có gì?"
+      <form className={cn("navo-ask", voice.listening && "navo-ask-live")} onSubmit={(event) => { event.preventDefault(); send(); }}>
+        <textarea ref={box} rows={1} value={text} onChange={(event) => setText(event.target.value)} disabled={disabled}
+          inputMode={voice.listening ? "none" : undefined} enterKeyHint="send"
+          onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); } }} aria-label="Bạn muốn trang này có gì?"
           placeholder={voice.listening ? "Đang nghe…" : disabled ? "Thêm một nhân sự AI để đổi trang bằng lời" : "Bạn muốn trang này có gì?"} />
         {voice.supported && !disabled ? <Button type="button" variant={voice.listening ? "default" : "ghost"} size="icon-sm" onClick={voice.toggle} aria-pressed={voice.listening} aria-label="Nói"><Mic className="size-4" /></Button> : null}
         {text.trim() ? <Button type="submit" size="icon-sm" disabled={busy} aria-label="Gửi"><ArrowUp className="size-4" /></Button> : null}
         <Button type="button" variant={editing ? "secondary" : "ghost"} size="icon-sm" onClick={onEdit} aria-pressed={editing} aria-label="Tự sắp xếp" title="Tự sắp xếp"><SlidersHorizontal className="size-4" /></Button>
       </form>
       {voice.blocked ? <p role="alert" className="text-sm text-muted-foreground">Trình duyệt đang chặn micro.</p> : null}
-      {focused && !text && !disabled ? <div className="flex flex-wrap gap-2">{IDEAS[kind].map((idea) => <button key={idea} type="button" className="navo-idea" onClick={() => setText(idea)}>{idea}</button>)}</div> : null}
+      {focused && !text && !disabled ? <div className="flex flex-wrap gap-2">{IDEAS.map((idea) => <button key={idea} type="button" className="navo-idea" onClick={() => setText(idea)}>{idea}</button>)}</div> : null}
     </div>
   );
 }

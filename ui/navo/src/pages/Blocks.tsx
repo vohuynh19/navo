@@ -1,3 +1,4 @@
+import { LOCALE } from "@navo/lib/language";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { CompactIssue, Issue } from "@paperclipai/shared";
@@ -104,7 +105,7 @@ function Routines({ limit }: { limit: number }) {
   return <>{routines.data.slice(0, limit).map((routine) => {
     const next = routine.triggers?.map((trigger) => trigger.nextRunAt).filter(Boolean).sort()[0];
     return <Row key={routine.id} to={`/routines/${routine.id}`} title={routine.title}
-      side={next ? new Date(next).toLocaleString("vi-VN", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : null} />;
+      side={next ? new Date(next).toLocaleString(LOCALE, { weekday: "short", hour: "2-digit", minute: "2-digit" }) : null} />;
   })}</>;
 }
 
@@ -171,7 +172,7 @@ function LiveChart({ source }: { source: ChartSource }) {
 function Chart({ points, unit, columns = points.length > 8 }: { points: Point[]; unit?: string; columns?: boolean }) {
   if (!points.some((point) => point.value !== 0)) return <Quiet>Chưa có số liệu</Quiet>;
   const max = Math.max(...points.map((point) => Math.abs(point.value)));
-  const show = (value: number) => (unit === "$" ? value.toLocaleString("en-US", { style: "currency", currency: "USD" }) : `${value.toLocaleString("vi-VN")}${unit ? ` ${unit}` : ""}`);
+  const show = (value: number) => (unit === "$" ? value.toLocaleString("en-US", { style: "currency", currency: "USD" }) : `${value.toLocaleString(LOCALE)}${unit ? ` ${unit}` : ""}`);
   const size = (value: number) => `${(Math.abs(value) / max) * 100}%`;
   if (columns) {
     return (
