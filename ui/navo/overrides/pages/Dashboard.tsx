@@ -1,9 +1,10 @@
-import { Navigate } from "@/lib/router";
-import { HOME } from "@navo/nav";
+import { MoveTo } from "@navo/MoveTo";
+import { EVERYTHING } from "@navo/nav";
+import { useNavHref } from "@navo/Rail";
 
 export * from "@upstream/pages/Dashboard";
 
-/** NAVO has no separate home: every way into Paperclip's dashboard lands on Approve. */
+/** NAVO has no separate home: every way into Paperclip's dashboard lands on Everything. */
 export function Dashboard() {
-  return <Navigate to={HOME} replace />;
+  return <MoveTo to={useNavHref()(EVERYTHING.to)} />;
 }

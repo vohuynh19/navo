@@ -4,15 +4,16 @@ import { useCompany } from "@/context/CompanyContext";
 import { useDialogActions } from "@/context/DialogContext";
 import { useSidebar } from "@/context/SidebarContext";
 import { SIDEBAR_SCROLL_RESET_STATE } from "@/lib/navigation-scroll";
-import { Link, useLocation } from "@/lib/router";
+import { Link } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { useApprovalCount, useNavHref } from "@navo/Rail";
-import { isActive, TABS, type NavEntry } from "@navo/nav";
+import { useIsActive } from "@navo/everything/assistant";
+import { EVERYTHING, TABS, type NavEntry } from "@navo/nav";
 
 const cell = (active: boolean) => cn("flex min-w-0 flex-col items-center justify-center gap-1 text-(length:--text-nano) font-medium", active ? "text-foreground" : "text-muted-foreground");
 
 export function MobileBottomNav({ visible }: { visible: boolean }) {
-  const { pathname } = useLocation();
+  const isActive = useIsActive();
   const { openNewIssue } = useDialogActions();
   const { selectedCompany } = useCompany();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
@@ -20,8 +21,8 @@ export function MobileBottomNav({ visible }: { visible: boolean }) {
   const waiting = useApprovalCount();
   const item = (entry: NavEntry) => {
     const Icon = entry.icon;
-    const active = isActive(entry, pathname);
-    const badge = entry.to === "/decisions" ? waiting : 0;
+    const active = isActive(entry);
+    const badge = entry === EVERYTHING ? waiting : 0;
     return (
       <Link key={entry.to} to={href(entry.to)} state={SIDEBAR_SCROLL_RESET_STATE} aria-current={active ? "page" : undefined}
         className={cell(active)}>
@@ -39,7 +40,7 @@ export function MobileBottomNav({ visible }: { visible: boolean }) {
         </button>
         {TABS.slice(2).map(item)}
         {/* The company's own mark opens the menu, where companies are switched. */}
-        <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Mở menu" aria-expanded={sidebarOpen} className={cell(!TABS.some((entry) => isActive(entry, pathname)))}>
+        <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Mở menu" aria-expanded={sidebarOpen} className={cell(!TABS.some(isActive))}>
           <CompanyPatternIcon companyName={selectedCompany?.name ?? ""} logoUrl={selectedCompany?.logoUrl} className="size-5 rounded-md text-(length:--text-micro)" />
           <span>Menu</span>
         </button>

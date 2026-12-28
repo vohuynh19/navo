@@ -7,7 +7,8 @@ import { ANALYTICS_WORK_CONTENT_CLASS } from "@/lib/analytics/privacy";
 import { Link, useLocation } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { useNavHref } from "./Rail";
-import { isTabPage } from "./nav";
+import { useIsActive } from "./everything/assistant";
+import { EVERYTHING, isTabPage } from "./nav";
 
 /**
  * The top of a page on a phone. A tab needs none: the tab bar already says
@@ -19,11 +20,12 @@ export function MobileBar({ propertiesToggle }: { propertiesToggle: boolean }) {
   const { panelVisible, togglePanelVisible } = usePanel();
   const { pathname } = useLocation();
   const href = useNavHref();
+  const isActive = useIsActive();
   if (mobileToolbar) return <div className="navo-bar">{mobileToolbar}</div>;
 
   const current = breadcrumbs.at(-1);
   if (!current) return null;
-  if (isTabPage(pathname)) return <h1 className="sr-only">{current.label}</h1>;
+  if (isTabPage(pathname) || (isActive(EVERYTHING) && breadcrumbs.length === 1)) return <h1 className="sr-only">{current.label}</h1>;
 
   const panelOpen = breadcrumbPanelControl?.open ?? panelVisible;
   const panel = propertiesToggle || breadcrumbPanelControl ? (

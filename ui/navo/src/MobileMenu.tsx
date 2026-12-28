@@ -6,17 +6,18 @@ import { useSidebar } from "@/context/SidebarContext";
 import { useOptionalToastActions } from "@/context/ToastContext";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { isChromelessDisplayMode } from "@/lib/pwa-display-mode";
-import { Link, useLocation } from "@/lib/router";
+import { Link } from "@/lib/router";
 import { cn } from "@/lib/utils";
 import { PluginLauncherOutlet } from "@/plugins/launchers";
 import { PluginSlotOutlet } from "@/plugins/slots";
 import { LanguageSwitch } from "./lib/language";
 import { useNavHref } from "./Rail";
-import { isActive, MENU } from "./nav";
+import { useIsActive } from "./everything/assistant";
+import { MENU } from "./nav";
 
 /** The phone menu: a sheet from the bottom edge. Paperclip's drawer holds it, so its focus and closing rules still apply. */
 export function MobileMenu() {
-  const { pathname } = useLocation();
+  const isActive = useIsActive();
   const { setSidebarOpen } = useSidebar();
   const { selectedCompanyId, selectedCompany } = useCompany();
   const href = useNavHref();
@@ -34,7 +35,7 @@ export function MobileMenu() {
       <nav className="navo-menu-grid" aria-label="Mọi trang">
         {MENU.map((entry) => {
           const Icon = entry.icon;
-          const active = isActive(entry, pathname);
+          const active = isActive(entry);
           return (
             <Link key={entry.to} to={href(entry.to)} onClick={close} aria-current={active ? "page" : undefined} className={cn("navo-menu-item", active && "navo-menu-active")}>
               <Icon className="size-5" strokeWidth={1.7} /><span>{entry.label}</span>

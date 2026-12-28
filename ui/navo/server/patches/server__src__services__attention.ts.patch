@@ -1,0 +1,57 @@
+--- a/server/src/services/attention.ts
++++ b/server/src/services/attention.ts
+@@ -2,6 +2,8 @@ import { runsHiddenFromSupportSession, withoutAgentErrorForSupportSession, witho
+ import { comparePriorityItems, decisionPrioritizationService } from "./decision-prioritization.js";
+ import { attachProviderRetryChains, groupProviderLimits, recoveredProviderRuns, providerLimitForHold } from "./attention-provider-limits.js";
+ import { shouldInvalidateAttentionSummaryForHeartbeatRunEventInsert, shouldInvalidateAttentionSummaryForLiveEvent } from "./attention-live-invalidation.js";
++import { askedBy } from "../../../ui/navo/server/src/handing-on.js";
++import { companyOwner, doneFor } from "../../../ui/navo/server/src/who-decides.js";
+ import { ATTENTION_BUDGET_WARNING_PERCENT, readRunIssueId, requiresReviewAttention, terminalBlockerRequiresAttention } from "./attention-source-eligibility.js";
+ import { firstApprovalIssueId } from "./approval-visibility.js";
+ import { Param, SQL, StringChunk, and, asc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
+@@ -1070,6 +1072,7 @@ export async function loadCompanyAttentionConfig(db: Db, companyId: string) {
+   const row = await retryIdempotentDatabaseOperation(() => db
+     .select({
+       issuePrefix: companies.issuePrefix,
++      companyOwnerUserId: companyOwner(companyId),
+       defaultDecisionOwnerUserId: sql<string | null>`case when ${companies.defaultDecisionOwnerUserId} is not null and exists (
+         select 1 from ${companyMemberships} cm
+         where cm.company_id = ${companyId}
+@@ -1090,7 +1093,8 @@ export async function loadCompanyAttentionConfig(db: Db, companyId: string) {
+     .then((rows) => rows[0] ?? null));
+   return {
+     prefix: row?.issuePrefix ?? "PAP",
+-    defaultDecisionOwnerUserId: row?.defaultDecisionOwnerUserId ?? null,
++    companyOwnerUserId: row?.companyOwnerUserId ?? null,
++    defaultDecisionOwnerUserId: row?.defaultDecisionOwnerUserId ?? row?.companyOwnerUserId ?? null,
+     budgetOwnerUserId: row?.budgetOwnerUserId ?? null,
+   };
+ }
+@@ -1458,6 +1462,9 @@ export async function resolveIssueAudienceContextMap(
+     frontier = nextFrontier;
+   }
+ 
++  for (const [id, userId] of await askedBy(db, [...chain].filter(([, node]) => !node.instigatorSelf).map(([id]) => id))) {
++    chain.get(id)!.instigatorSelf = userId;
++  }
+   const result = new Map<string, IssueAudienceContext>();
+   for (const start of starts) {
+     let cursor: string | null = start;
+@@ -1480,6 +1487,9 @@ export async function resolveIssueAudienceContextMap(
+       projectOwnerUserId: context?.projectOwnerUserId ?? null,
+     });
+   }
++  for (const [id, userId] of await doneFor(db, companyId, [...result].filter(([, ctx]) => !ctx.instigatorUserId && !ctx.projectOwnerUserId).map(([id]) => id))) {
++    result.get(id)!.instigatorUserId = userId;
++  }
+   return result;
+ }
+ 
+@@ -2346,6 +2356,7 @@ export function attentionService(db: Db, serviceOptions: AttentionServiceOptions
+           earlyRetryChainsPromise,
+         ]);
+         const audienceConfig: AttentionAudienceCompanyConfig = {
++          companyOwnerUserId: companyConfig.companyOwnerUserId,
+           defaultDecisionOwnerUserId: companyConfig.defaultDecisionOwnerUserId,
+           budgetOwnerUserId: companyConfig.budgetOwnerUserId,
+         };

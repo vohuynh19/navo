@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChevronRight, History, List } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, History, List, MessageSquare, X } from "lucide-react";
 import type { AttentionItem } from "@paperclipai/shared";
 import { issuesApi } from "@/api/issues";
 import { AgentAvatar } from "@/components/AgentAvatar";
@@ -20,6 +20,15 @@ import { queryKeys } from "@/lib/queryKeys";
 import { Link } from "@/lib/router";
 import { cn } from "@/lib/utils";
 
+export interface ApprovePanel {
+  chosen: string | null;
+  onChoose: (id: string) => void;
+  onClose: () => void;
+  /** Name of the person's assistant, who can be asked about the open card. */
+  assistant?: string;
+  onAsk: (item: AttentionItem) => void;
+}
+
 /** Same order as Paperclip's list: newest first. */
 export function useApprovalQueue() {
   const { selectedCompanyId } = useCompany();
@@ -35,14 +44,20 @@ export function useApprovalQueue() {
  * One decision fills the page: the ask, what it is about, and the answer pinned
  * to the bottom edge. The decision itself is Paperclip's, with every action,
  * undo and keyboard rule it has; NAVO shows only the chosen one.
+ *
+ * With `panel` the same page stands beside the assistant's chat, which then
+ * decides which card is open.
  */
-export function Approve() {
+export function Approve({ panel }: { panel?: ApprovePanel } = {}) {
   const { setBreadcrumbs } = useBreadcrumbs();
   const { items, ready } = useApprovalQueue();
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [own, setOwn] = useState<string | null>(null);
+  const chosen = panel ? panel.chosen : own;
+  const setChosen = panel ? panel.onChoose : setOwn;
   const [showAll, setShowAll] = useState(false);
   const [lastIndex, setLastIndex] = useState(0);
-  useEffect(() => setBreadcrumbs([{ label: "Duyệt" }]), [setBreadcrumbs]);
+  const inPanel = !!panel;
+  useEffect(() => { if (!inPanel) setBreadcrumbs([{ label: "Duyệt" }]); }, [inPanel, setBreadcrumbs]);
 
   // When the open card is answered it leaves the queue and the next one takes its place.
   const found = items.findIndex((item) => item.id === chosen);
@@ -76,19 +91,22 @@ export function Approve() {
   const currentId = current?.id;
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
-    if (window.innerWidth < 768) window.scrollTo({ top: 0 });
-  }, [currentId]);
+    if (!inPanel && window.innerWidth < 768) window.scrollTo({ top: 0 });
+  }, [currentId, inPanel]);
 
   const links = (
     <div className="ml-auto flex items-center gap-1">
-      {items.length > 1 ? <Button variant="ghost" size="icon-sm" aria-pressed={showAll} aria-label="Xem tất cả" title="Xem tất cả" onClick={() => setShowAll(!showAll)}><List className="size-4" /></Button> : null}
+      {panel?.assistant && current ? <Button variant="ghost" size="sm" onClick={() => panel.onAsk(current)}><MessageSquare className="size-4" />Hỏi {panel.assistant}</Button> : null}
+      {items.length > 1 && !panel ? <Button variant="ghost" size="icon-sm" aria-pressed={showAll} aria-label="Xem tất cả" title="Xem tất cả" onClick={() => setShowAll(!showAll)}><List className="size-4" /></Button> : null}
       <Button asChild variant="ghost" size="icon-sm"><Link to="/decisions?folder=history" aria-label="Đã duyệt" title="Đã duyệt"><History className="size-4" /></Link></Button>
+      {panel ? <Button variant="ghost" size="icon-sm" onClick={panel.onClose} aria-label="Đóng" title="Đóng"><X className="size-4" /></Button> : null}
     </div>
   );
 
   if (ready && !current) {
     return (
       <div className="navo-approve-empty">
+        {panel ? <Button variant="ghost" size="icon-sm" className="absolute right-4 top-4" onClick={panel.onClose} aria-label="Đóng"><X className="size-4" /></Button> : null}
         <span className="flex size-14 items-center justify-center rounded-full bg-muted"><Check className="size-6" /></span>
         <p className="text-lg">Không còn gì chờ bạn duyệt</p>
         <Button asChild variant="outline" size="sm"><Link to="/decisions?folder=history">Đã duyệt</Link></Button>
@@ -96,11 +114,13 @@ export function Approve() {
     );
   }
   return (
-    <div className="navo-approve" data-navo-approve={items.length} data-all={showAll || undefined}>
+    <div className={cn("navo-approve", panel && "navo-approve-beside")} data-navo-approve={items.length} data-all={showAll || undefined}>
       {current && !showAll ? <style>{`.navo-approve [data-attention-card]:not([data-attention-card=${JSON.stringify(current.id)}]),.navo-approve .space-y-3 > div:has([data-attention-card]):not(:has([data-attention-card=${JSON.stringify(current.id)}])){display:none}`}</style> : null}
-      <aside className="navo-queue" aria-label="Đang chờ duyệt">
-        {items.map((item, position) => <QueueRow key={item.id} item={item} active={item.id === current?.id} onOpen={() => go(position)} />)}
-      </aside>
+      {panel ? null : (
+        <aside className="navo-queue" aria-label="Đang chờ duyệt">
+          {items.map((item, position) => <QueueRow key={item.id} item={item} active={item.id === current?.id} onOpen={() => go(position)} />)}
+        </aside>
+      )}
       <div className="navo-approve-main" onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
         <div className="navo-approve-top">
           {items.length > 1 && !showAll ? <>
@@ -119,10 +139,15 @@ export function Approve() {
   );
 }
 
-function QueueRow({ item, active, onOpen }: { item: AttentionItem; active: boolean; onOpen: () => void }) {
+/** The agent that asks, when it still works here. */
+export function useCardAgent(item: AttentionItem) {
   const { selectedCompanyId } = useCompany();
   const { data: agents } = useQuery({ ...companyAgentsQuery(selectedCompanyId ?? ""), enabled: !!selectedCompanyId });
-  const agent = agents?.find((entry) => entry.name === item.originAgentName) ?? agents?.find((entry) => entry.id === item.requester?.id);
+  return agents?.find((entry) => entry.name === item.originAgentName) ?? agents?.find((entry) => entry.id === item.requester?.id);
+}
+
+function QueueRow({ item, active, onOpen }: { item: AttentionItem; active: boolean; onOpen: () => void }) {
+  const agent = useCardAgent(item);
   return (
     <button type="button" onClick={onOpen} aria-current={active || undefined} className={cn("navo-queue-row", active && "navo-queue-active")}>
       {agent ? <AgentAvatar agent={agent} size={24} /> : <span className="navo-dot mx-2 mt-1.5" style={{ backgroundColor: "var(--foreground)" }} />}

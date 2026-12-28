@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 const IssueDetail = lazy(() => import("@/pages/IssueDetail").then((module) => ({ default: module.IssueDetail })));
 
-const PARAM = "peek";
+export const PEEK = "peek";
 const taskIn = (path: string) => /^\/[^/]+\/issues\/([^/?#]+)$/.exec(path)?.[1];
 
 /**
@@ -23,10 +23,10 @@ const taskIn = (path: string) => /^\/[^/]+\/issues\/([^/?#]+)$/.exec(path)?.[1];
 export function WithPeek({ className, children }: { className: string; children: ReactNode }) {
   const { isMobile } = useSidebar();
   const [params, setParams] = useSearchParams();
-  const open = isMobile ? null : params.get(PARAM);
+  const open = isMobile ? null : params.get(PEEK);
   const show = useCallback((task: string | null) => setParams((current) => {
     const next = new URLSearchParams(current);
-    if (task) next.set(PARAM, task); else next.delete(PARAM);
+    if (task) next.set(PEEK, task); else next.delete(PEEK);
     return next;
   }, { replace: true }), [setParams]);
 

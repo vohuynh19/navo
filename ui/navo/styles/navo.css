@@ -32,22 +32,43 @@
 }
 
 /* ── Frame ── */
-.navo-rail { display: flex; width: 84px; flex-direction: column; align-items: center; gap: 4px; padding: 16px 0 10px; border-right: 1px solid var(--border); background: var(--sidebar); }
-.navo-logo { display: grid; place-items: center; margin-bottom: 14px; color: var(--foreground); }
-.navo-new { display: grid; place-items: center; width: 44px; height: 36px; margin-bottom: 10px; border-radius: 10px; background: var(--foreground); color: var(--background); }
-.navo-rail-item { display: flex; width: 72px; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px 7px; border-radius: 10px; color: var(--muted-foreground); transition: background-color .15s, color .15s; }
-.navo-rail-item:hover { color: var(--foreground); background: var(--muted); }
-.navo-rail-active, .navo-rail-active:hover { color: var(--foreground); background: var(--muted-highlight); }
-.navo-rail-label { font-size: 11px; line-height: 14px; }
-.navo-badge { position: absolute; top: -7px; left: 11px; min-width: 17px; padding: 0 4px; border-radius: 99px; background: var(--foreground); color: var(--background); font-size: 10px; font-weight: 600; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--sidebar); }
-/* Paperclip's company and account menus, icon only. */
-.navo-rail-company button, .navo-rail-account button[aria-label] { justify-content: center; padding: 6px; }
-.navo-rail-company button > span > :not(:first-child), .navo-rail-company button > svg { display: none; }
-.navo-rail-company button > span { flex: none; }
+.navo-rail { display: flex; width: 236px; flex-direction: column; gap: 2px; padding: 14px 10px 10px; border-right: 1px solid var(--border); background: var(--sidebar); }
+.navo-rail-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 0 2px 0 8px; }
+.navo-logo { display: grid; place-items: center; color: var(--foreground); }
+.navo-new { display: grid; place-items: center; width: 36px; height: 34px; border-radius: 10px; background: var(--foreground); color: var(--background); }
+.navo-rail-nav { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 2px; overflow-y: auto; scrollbar-width: none; }
+.navo-rail-item { position: relative; display: flex; flex: none; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 10px; color: var(--muted-foreground); font-size: 14px; line-height: 20px; text-align: left; transition: background-color .15s, color .15s; }
+.navo-rail-item:hover, .navo-rail-row:hover { color: var(--foreground); background: var(--muted); }
+.navo-rail-active, :is(.navo-rail-item, .navo-rail-row).navo-rail-active:hover { color: var(--foreground); background: var(--muted-highlight); }
+.navo-rail-item > svg { flex: none; }
+.navo-badge { min-width: 20px; padding: 0 6px; border-radius: 99px; background: var(--foreground); color: var(--background); font-size: 11px; font-weight: 600; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.navo-rail-item > .navo-badge { margin-left: auto; }
+.navo-rail-section { display: flex; flex: none; flex-direction: column; gap: 1px; padding-top: 18px; }
+.navo-rail-section h2 { padding: 0 10px 5px; font-size: 12px; color: var(--muted-foreground); }
+.navo-rail-row { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; font-size: 14px; line-height: 20px; }
+/* A phone's tab bar carries the count on the icon. */
+.mobile-bottom-nav .navo-badge { position: absolute; top: -7px; left: 11px; min-width: 17px; padding: 0 4px; font-size: 10px; line-height: 17px; box-shadow: 0 0 0 2px var(--background); }
 .navo-rail-account > div { padding: 0; background: none; }
 .navo-rail-account > div > div { padding: 0; }
-.navo-rail-account button[aria-label] > :not(:first-child) { display: none; }
-.navo-rail-account > div > div > :not(button) { display: none; }
+/* A narrower window keeps the icons: the pages need the room. */
+@media (max-width: 1199px) {
+  .navo-rail { width: 84px; align-items: center; gap: 4px; padding: 16px 0 10px; }
+  .navo-rail-top { flex-direction: column; gap: 14px; margin-bottom: 10px; padding: 0; }
+  .navo-new { width: 44px; height: 36px; }
+  .navo-rail-nav { gap: 4px; }
+  .navo-rail-item { width: 76px; flex-direction: column; gap: 4px; padding: 8px 2px 7px; }
+  .navo-rail-label { font-size: 11px; line-height: 14px; }
+  .navo-rail-item > .navo-badge { position: absolute; top: 1px; left: 41px; min-width: 17px; padding: 0 4px; font-size: 10px; line-height: 17px; box-shadow: 0 0 0 2px var(--sidebar); }
+  .navo-rail-section { display: none; }
+  /* Paperclip's company and account menus, icon only. */
+  .navo-rail-company button, .navo-rail-account button[aria-label] { justify-content: center; padding: 6px; }
+  .navo-rail-company button > span > :not(:first-child), .navo-rail-company button > svg { display: none; }
+  .navo-rail-company button > span { flex: none; }
+  .navo-rail-account button[aria-label] > :not(:first-child) { display: none; }
+  .navo-rail-account > div > div > :not(button) { display: none; }
+}
+/* The sidebar lists the agents, so chats need no second list. */
+[data-secondary-sidebar]:has(> [data-navo-elsewhere]), .navo-context:has([data-navo-elsewhere]) { display: none; }
 .navo-context { display: flex; width: 0; height: 100%; flex-direction: column; overflow: hidden; background: var(--background); }
 .navo-context[data-open]:has([data-secondary-sidebar] > *) { width: 240px; border-right: 1px solid var(--border); }
 .navo-context .bg-sidebar, .navo-context [data-secondary-sidebar] > * { background: var(--background); }
@@ -117,6 +138,52 @@
 .navo-peek-details { min-height: 0; flex: 1; overflow-y: auto; }
 .navo-card[data-open] { box-shadow: 0 0 0 2px var(--foreground); }
 
+/* ── Everything ── */
+.navo-everything { display: contents; }
+.navo-beside { --main-content-gutter: 20px; }
+#main-content:has(> .navo-beside) { --navo-peek: clamp(380px, 34vw, 540px); }
+.navo-beside { width: clamp(380px, 34vw, 540px); }
+/* A task named in a message is a chip; it opens beside the chat. */
+.navo-everything [data-testid="task-chat-thread"] .paperclip-markdown a[href*="/issues/"] { display: inline-block; max-width: 100%; padding: 1px 9px; border-radius: 8px; background: var(--muted); color: var(--foreground); font-size: 14px; line-height: 22px; text-decoration: none; }
+.navo-everything [data-testid="task-chat-thread"] .paperclip-markdown a[href*="/issues/"]:hover { background: var(--muted-highlight); }
+/* Waiting cards, on the message box and as wide as it. */
+.navo-waiting { display: flex; flex-direction: column; padding: 4px; border-radius: 16px; background: var(--navo-tray); font-size: 14px; }
+.navo-waiting-top { display: flex; align-items: center; }
+.navo-waiting-main { display: flex; min-width: 0; min-height: 36px; flex: 1; align-items: center; gap: 9px; padding: 0 8px; border-radius: 12px; text-align: left; }
+.navo-waiting-main:hover, .navo-waiting-row:hover, .navo-waiting-fold:hover { background: var(--muted-highlight); }
+.navo-waiting-count { min-width: 22px; padding: 0 6px; border-radius: 99px; background: var(--foreground); color: var(--background); font-size: 12px; font-weight: 600; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
+.navo-waiting-fold { display: grid; width: 36px; height: 36px; flex: none; place-items: center; border-radius: 12px; color: var(--muted-foreground); }
+.navo-waiting-row { display: flex; min-height: 40px; align-items: center; gap: 10px; padding: 0 10px; background: var(--navo-card); text-align: left; }
+.navo-waiting-top + .navo-waiting-row { margin-top: 4px; border-radius: 12px 12px 0 0; }
+.navo-waiting-row + .navo-waiting-row { box-shadow: 0 -1px 0 var(--navo-tray); }
+.navo-waiting-row:not(:has(+ .navo-waiting-row)) { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+.navo-waiting-more { padding: 7px 10px 5px; font-size: 13px; color: var(--muted-foreground); }
+.navo-waiting-more:hover, .navo-waiting-none a:hover { color: var(--foreground); }
+.navo-waiting-none { flex-direction: row; align-items: center; gap: 8px; padding: 4px 12px; background: none; font-size: 13px; color: var(--muted-foreground); }
+/* Work in progress stays quieter than what waits for an answer. */
+.navo-handed { display: flex; flex-direction: column; padding: 0 4px; font-size: 13px; color: var(--muted-foreground); }
+.navo-handed-row { display: flex; min-height: 36px; align-items: center; gap: 9px; padding: 0 10px; border-radius: 12px; text-align: left; }
+.navo-handed-row:hover { background: var(--muted-highlight); color: var(--foreground); }
+.navo-reading { padding: 16px; text-align: center; font-size: 13px; color: var(--muted-foreground); border-top: 1px solid var(--border); }
+.navo-note { padding: 0 8px 8px; font-size: 13px; line-height: 18px; color: var(--muted-foreground); }
+.navo-chat-name { display: flex; height: 44px; align-items: center; gap: 8px; padding: 0 20px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 500; }
+.navo-late { font-size: 12px; font-weight: 500; color: var(--foreground); }
+
+/* ── Who may use which agent ── */
+.navo-access { display: flex; max-width: 640px; flex-direction: column; margin-top: 40px; }
+.navo-access h2 { font-size: 16px; font-weight: 600; }
+.navo-access > p { margin: 4px 0 12px; font-size: 14px; line-height: 21px; color: var(--muted-foreground); }
+.navo-access-person { border-top: 1px solid var(--border); }
+.navo-access-person > button, .navo-access li { display: flex; width: 100%; min-height: 56px; align-items: center; gap: 12px; text-align: left; font-size: 14px; }
+.navo-access b, .navo-access small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.navo-access b { font-weight: 500; }
+.navo-access small { font-size: 12.5px; color: var(--muted-foreground); }
+.navo-access-count { flex: none; font-size: 13px; color: var(--muted-foreground); }
+.navo-access-person > button svg { flex: none; transition: transform .15s; }
+.navo-access-person > button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.navo-access ul { padding: 0 0 12px; }
+.navo-access li { min-height: 48px; }
+
 /* ── Approve ── */
 /* The decision is the page: no card, no gutter, the answer on the bottom edge. */
 #main-content:has(> .navo-approve) { padding: 0; }
@@ -151,6 +218,14 @@
 }
 .navo-approve-main:not(:has([data-decision-actions])) .navo-approve-page, .navo-approve[data-all] .navo-approve-page { margin-bottom: 0; }
 .navo-approve:not([data-all]) .navo-approve-page { margin-bottom: 73px; }
+.navo-approve-beside { grid-template-columns: minmax(0, 1fr); min-height: 0; flex: 1; }
+.navo-approve-beside .navo-approve-top { height: 57px; border-bottom: 1px solid var(--border); padding-inline: 12px; }
+.navo-approve-beside .navo-approve-page { padding-top: 20px; }
+.navo-approve-beside:not([data-all]) {
+  .coordinator-decision-card :is(h2, [data-decision-prompt], [data-decision-prompt] p) { font-size: 21px; line-height: 28px; letter-spacing: -.015em; }
+  .coordinator-decision-card :is(h2 + p, [data-decision-note], [data-decision-note] p), .coordinator-decision-card [data-needs-you-panel] :is(p, label, .text-foreground) { font-size: 15px; line-height: 23px; }
+}
+.navo-beside > .navo-approve-empty { min-height: 0; flex: 1; }
 .navo-subject { display: flex; flex-direction: column; gap: 14px; padding-top: 24px; border-top: 1px solid var(--border); }
 
 /* ── Personal pages ── */
@@ -259,3 +334,11 @@
 :root[data-navo] .coordinator-workspace [data-conversation-text="human"] { background: var(--foreground); color: var(--background); }
 :root[data-navo] [role="switch"][aria-checked="true"] { border-color: var(--foreground); background-color: var(--foreground); }
 :root[data-navo] .bg-\(--liveness-blue\).text-white { background: var(--foreground); color: var(--background); }
+
+/* ── Notices ── */
+:root[data-navo] aside[aria-live="polite"] > ol > li { border-color: var(--border); border-radius: 14px; background: var(--navo-card); color: var(--foreground); }
+/* On a phone the answers and the message box are at the bottom, so notices come in from the top. */
+@media (max-width: 767px) {
+  :root[data-navo] aside[aria-live="polite"]:has(> ol) { top: calc(env(safe-area-inset-top) + 8px); bottom: auto; }
+  :root[data-navo] aside[aria-live="polite"] > ol { flex-direction: column; }
+}

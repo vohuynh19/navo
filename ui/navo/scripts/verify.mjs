@@ -9,15 +9,20 @@ import { DIST, NAVO, ROOT, api, build, freePort, needNode, prepareServer, remove
 import { addDemoData } from "./demo-data.mjs";
 import { replacedFiles } from "./adopt.mjs";
 import { audit } from "./i18n.mjs";
+import { addDemoPeople } from "./demo-people.mjs";
+import { patchedFiles } from "../server/patches.mjs";
 
 const OUT = path.join(NAVO, ".verify");
 const NAMES = {
   G1: "Core không bị đụng", G2: "File thay thế còn khớp", G3: "Kiểu dữ liệu", G4: "Bản build là NAVO", G5: "Mở được mọi trang",
   G6: "Duyệt", G7: "Trả lại kèm lý do", G8: "Kéo việc", G9: "Tạo việc trong bảng", G10: "Trang báo cáo riêng",
-  G11: "Khung trên điện thoại", G12: "Duyệt trọn màn hình", G13: "Nói dài vẫn thấy chữ mới", G14: "Mở app vào Duyệt", G15: "Một khung cho mọi màn",
+  G11: "Khung trên điện thoại", G12: "Duyệt trọn màn hình", G13: "Nói dài vẫn thấy chữ mới", G14: "Mở app vào Everything", G15: "Một khung cho mọi màn",
   G16: "Hai ngôn ngữ", G17: "Mở việc bên cạnh bảng", G18: "Lọc nhiều bảng",
+  G19: "Duyệt ngay trong Everything", G20: "Everything trên điện thoại", G21: "Nhắn trợ lý riêng",
+  G22: "Luật ở server", G23: "Mỗi người một trợ lý", G24: "Nhân viên chỉ dùng nhân sự AI được cấp",
+  G25: "Trợ lý tự giao việc", G26: "Không sót thẻ, không đi vòng",
 };
-const ON_SERVER = Object.keys(NAMES).slice(4);
+const ON_SERVER = Object.keys(NAMES).slice(4, 21);
 const asked = process.argv.slice(2).map((id) => id.toUpperCase());
 const unknown = asked.filter((id) => !NAMES[id]);
 if (unknown.length) { console.error(`Không có mục ${unknown.join(", ")}. Có: ${Object.keys(NAMES).join(", ")}`); process.exit(2); }
@@ -73,6 +78,24 @@ async function replacementsMatch() {
   return `${Object.keys(now).length} file thay thế còn khớp${unused.length ? `, ${unused.length} câu dịch không còn dùng` : ""}`;
 }
 
+async function typesFit() {
+  const [screens, server] = await Promise.all([typecheck(), run(process.execPath, [path.join(NAVO, "server/typecheck.mjs")])]);
+  expect(!screens.code, screens.out);
+  expect(!server.code, server.out);
+  return `màn hình và server không báo lỗi (${server.out.trim().split("\n").at(-1)})`;
+}
+
+/** The rules themselves, against real databases. Each patch still has to fit Paperclip's file, or nothing starts. */
+async function serverRules() {
+  const report = path.join(OUT, "server-tests.json");
+  const { out } = await run(process.execPath, ["node_modules/vitest/vitest.mjs", "run", "--silent", "--reporter=json", `--outputFile=${report}`, "-c", "../ui/navo/server/vitest.config.ts"], { cwd: path.join(ROOT, "server") });
+  expect(fs.existsSync(report), out.slice(-600));
+  const tests = JSON.parse(fs.readFileSync(report, "utf8"));
+  const failed = tests.testResults.flatMap((file) => file.assertionResults).filter((test) => test.status !== "passed").map((test) => test.title);
+  expect(tests.success && tests.numPassedTests > 0, `Hỏng: ${failed.join(" / ") || out.slice(-600)}`);
+  return `${patchedFiles().length} bản vá còn khớp, ${tests.numPassedTests} bài thử luật đều đạt`;
+}
+
 async function buildIsNavo() {
   const before = Date.now();
   const { code, out } = await build();
@@ -122,7 +145,7 @@ async function screenChecks({ url, call, demo, browser }) {
       await page.context().close();
     }
   });
-  const interaction = async (task) => (await call("GET", `/issues/${task.id}/interactions`)).at(-1);
+  const interaction = async (task) => (await call("GET", `/issues/${task.id}/interactions`))[0];
   const waiting = (page) => page.locator("[data-navo-approve]").getAttribute("data-navo-approve").then(Number);
   const pick = async (page, task) => {
     await page.goto(at("decisions"));
@@ -132,7 +155,7 @@ async function screenChecks({ url, call, demo, browser }) {
 
   await check("G5", async () => {
     const routes = {
-      "duyet": "decisions", "cong-viec": "issues?view=all", "bang": "projects/marketing/issues", "viec": `issues/${tasks.lan.identifier}`,
+      "everything": "everything", "duyet": "decisions", "cong-viec": "issues?view=all", "bang": "projects/marketing/issues", "viec": `issues/${tasks.lan.identifier}`,
       "quy-trinh": "routines", "doi-ngu": "agents", "bao-cao": "reports", "so-do": "org", "tim-kiem": "search", "tro-chuyen": "chats", "tat-ca-bang": "projects",
       "tai-lieu": "artifacts", "ky-nang": "skills", "cong-cu": "apps", "muc-tieu": "goals", "chi-phi": "costs", "nhat-ky": "activity", "cai-dat": "company/settings",
     };
@@ -178,6 +201,36 @@ async function screenChecks({ url, call, demo, browser }) {
     return `server ghi accepted, còn ${before - 1}/${before} thẻ, tự sang "${next}"`;
   });
 
+  const pinned = (page) => page.locator("[data-navo-waiting]").getAttribute("data-navo-waiting").then(Number);
+  await scene("G19", async (page) => {
+    await page.goto(at("everything"));
+    const before = await until(() => pinned(page).catch(() => 0), "Không có dải chờ duyệt trên ô nhắn");
+    const badge = () => page.locator(".navo-rail .navo-badge").innerText().then(Number);
+    expect(await badge() === before, `Thanh bên ghi ${await badge()}, trên ô nhắn ghi ${before}`);
+    const beside = page.locator(".navo-beside");
+    await beside.locator("[data-attention-card]:visible").waitFor();
+    // Closed and opened again, the cards are still pinned.
+    await beside.getByRole("button", { name: "Đóng", exact: true }).click();
+    await page.reload();
+    await page.locator(".navo-waiting-row").first().waitFor();
+    expect(await pinned(page) === before && !(await beside.count()), `Đóng thẻ rồi tải lại: còn ${await pinned(page)}/${before} thẻ`);
+    await page.locator(".navo-waiting-row", { hasText: tasks.kv.title }).click();
+    await beside.locator("[data-attention-card]:visible").getByRole("button", { name: "Duyệt", exact: true }).click();
+    await until(async () => (await interaction(tasks.kv)).status === "accepted", "Server không ghi accepted");
+    await until(async () => (await pinned(page)) === before - 1 && (await badge()) === before - 1, `Số chờ duyệt không giảm từ ${before} xuống ${before - 1} ở cả hai chỗ`);
+    const next = await beside.locator("[data-navo-subject]").innerText();
+    expect(!next.includes(tasks.kv.title), "Thẻ vừa duyệt vẫn còn mở");
+    expect(page.url().includes("/chats/"), `Đã rời Everything sang ${page.url()}`);
+    await page.locator(".navo-rail-row", { hasText: agents.mk.name }).click();
+    await page.waitForURL(new RegExp(`/chats/${agents.mk.urlKey}$`));
+    await until(async () => !(await page.locator("[data-navo-waiting]").count()) && page.locator('[data-testid="task-chat-composer-input"]').count(), "Chat với nhân sự khác hiện dải chờ duyệt");
+    expect(await badge() === before - 1, `Sang chat khác, thanh bên ghi ${await badge()} thay vì ${before - 1}`);
+    const lit = await page.locator(".navo-rail [aria-current=page]").allInnerTexts();
+    expect(lit.join() === agents.mk.name, `Thanh bên đang sáng "${lit.join()}"`);
+    await page.getByRole("heading", { name: agents.mk.name, exact: true }).waitFor();
+    return `duyệt cạnh chat: server ghi accepted, còn ${before - 1}/${before} ở cả ô nhắn và thanh bên, sang thẻ kế, đóng hay tải lại không mất`;
+  });
+
   // Before the other checks change anything: these only look.
   await Promise.all([
     scene("G11", async (page) => {
@@ -211,18 +264,45 @@ async function screenChecks({ url, call, demo, browser }) {
           const buttons = [...(actions?.querySelectorAll("button, a") ?? [])].filter((node) => node.checkVisibility());
           if (!buttons.length) return null;
           const framed = [card, card.closest(".coordinator-task-commitment")].filter(Boolean).some((node) => { const style = getComputedStyle(node); return parseFloat(style.borderTopWidth) > 0 || style.boxShadow !== "none"; });
-          const reachable = buttons.every((node) => { const box = node.getBoundingClientRect(); return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)); });
+          const over = buttons.map((node) => { const box = node.getBoundingClientRect(); const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2); return node.contains(top) || (node.disabled && top?.contains(node) && actions.contains(top)) ? null : `"${node.innerText}" ở ${Math.round(box.y)}px, bên trên là ${top?.outerHTML.slice(0, 120)}`; }).find(Boolean);
           const nav = document.querySelector(".mobile-bottom-nav");
           const floor = nav?.checkVisibility() ? nav.getBoundingClientRect().top : innerHeight;
-          return { framed, reachable, gap: Math.round(floor - actions.getBoundingClientRect().bottom) };
+          return { framed, over, gap: Math.round(floor - actions.getBoundingClientRect().bottom) };
         }), "Không thấy nút duyệt");
         expect(!state.framed, `${size.width}px: vẫn còn khung thẻ`);
-        expect(state.reachable, `${size.width}px: nút duyệt bị che`);
+        expect(!state.over, `${size.width}px: nút duyệt bị che: ${state.over}`);
         expect(Math.abs(state.gap) <= 1, `${size.width}px: nút duyệt cách mép dưới ${state.gap}px`);
         seen.push(`${size.width}px`);
       }
       return `${seen.join(" và ")}: không khung thẻ, nút duyệt nằm sát mép dưới và bấm được`;
     }),
+    scene("G20", async (page) => {
+      await page.goto(at("everything"));
+      const count = await until(() => pinned(page).catch(() => 0), "Không có dải chờ duyệt trên ô nhắn");
+      // The name on top only says whose chat this is. It opens no list of other agents.
+      for (const chat of [new URL(page.url()).pathname, `/${prefix}/chats/${agents.mk.id}`]) {
+        if (!page.url().endsWith(chat)) await page.goto(new URL(chat, page.url()).href);
+        await page.locator('[data-testid="task-chat-composer-input"]').waitFor();
+        expect(!(await page.locator('[data-mobile-contextual-nav="agent-chat"]').count()), `Header ở ${chat} vẫn đổi được chatbot`);
+      }
+      await page.goto(at("everything"));
+      await page.locator("[data-navo-chat-name]").click();
+      await page.waitForTimeout(500);
+      expect(!(await page.getByRole("dialog").count()) && /\/chats\//.test(page.url()), "Bấm tên trên header vẫn mở danh sách chatbot");
+      await page.locator(".navo-waiting").waitFor();
+      const bar = page.locator(".navo-waiting");
+      const place = await page.evaluate(() => {
+        const box = document.querySelector(".navo-waiting").getBoundingClientRect();
+        return { height: box.height, gap: document.querySelector('[data-testid="task-chat-composer-input"]').getBoundingClientRect().top - box.bottom };
+      });
+      expect(place.height <= 60 && place.gap >= 0, `Dải cao ${place.height}px, cách ô nhắn ${place.gap}px`);
+      await bar.locator("button").first().click();
+      await page.waitForURL(/\/decisions$/);
+      await page.locator("[data-navo-subject]").waitFor();
+      expect(await waiting(page) === count, `Dải ghi ${count}, màn Duyệt có ${await waiting(page)}`);
+      expect(await page.locator(".mobile-bottom-nav .navo-badge").innerText().then(Number) === count, "Số ở thanh dưới khác số thẻ");
+      return `một dòng ngay trên ô nhắn, bấm vào mở màn Duyệt đủ ${count} thẻ, thanh dưới cũng ghi ${count}, header không đổi chatbot`;
+    }, PHONE),
     scene("G13", async (page) => {
       await page.addInitScript(() => {
         window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { window.fakeVoice = this; } stop() { this.onend?.(); } abort() { this.onend?.(); } };
@@ -245,12 +325,31 @@ async function screenChecks({ url, call, demo, browser }) {
       return "nói tới 400 từ, con trỏ và chữ mới nhất luôn hiện, chữ gõ trước đó còn nguyên";
     }, PHONE),
     scene("G14", async (page) => {
-      for (const address of [url, at(""), at("dashboard")]) {
+      const mine = `/${prefix}/chats/${agents.chief.urlKey}`;
+      for (const address of [url, at(""), at("dashboard"), at("everything")]) {
         await page.goto(address);
-        await page.waitForURL(/\/decisions$/).catch(() => { throw new Error(`${address} mở ra ${page.url()}`); });
+        // Another check may have added a company, and the bare address opens the newest one.
+        await page.waitForURL(({ pathname }) => pathname === mine || (address === url && pathname.endsWith("/everything"))).catch(() => { throw new Error(`${address} mở ra ${page.url()}`); });
       }
-      expect(!(await page.locator(".navo-rail").innerText()).includes("Trang chủ"), "Thanh bên vẫn còn Trang chủ");
-      return "địa chỉ gốc, trang công ty và dashboard đều vào Duyệt";
+      // Signing in opens the page twice, and the second time can come just as the first one moves on to the chat.
+      await page.addInitScript(() => {
+        const replace = history.replaceState;
+        history.replaceState = function (...change) {
+          if (String(change[2]).includes("/chats/")) {
+            history.replaceState = replace;
+            queueMicrotask(() => document.querySelector('.navo-rail a[href$="/everything"]').click());
+          }
+          return replace.apply(this, change);
+        };
+      });
+      await page.goto(at("everything"));
+      await page.locator("[data-navo-waiting]").waitFor({ timeout: 10_000 }).catch(() => { throw new Error("Mở Everything hai lần liền nhau, như lúc vừa đăng nhập, thì màn trống"); });
+      const empty = await call("POST", "/companies", { name: "Công ty chưa có trợ lý" });
+      const here = await page.locator(".navo-rail [aria-current=page]").innerText();
+      expect(here.startsWith("Everything"), `Thanh bên đang sáng "${here}"`);
+      await page.goto(`${url}/${empty.issuePrefix}/everything`);
+      await page.getByRole("link", { name: "Tạo nhân sự đầu tiên" }).waitFor();
+      return "địa chỉ gốc, trang công ty và dashboard đều vào chat với trợ lý riêng, ai chưa có thì được mời tạo";
     }),
     scene("G15", async (page) => {
       const frames = {};
@@ -271,7 +370,7 @@ async function screenChecks({ url, call, demo, browser }) {
     }),
     scene("G16", async (page) => {
       const leaks = [];
-      for (const route of ["decisions", "issues?view=all", "routines", "agents", "reports"]) {
+      for (const route of ["everything", "decisions", "issues?view=all", "routines", "agents", "reports"]) {
         await page.goto(at(route));
         await page.waitForLoadState("networkidle", { timeout: 6000 }).catch(() => {});
         const found = (await page.locator("body").innerText()).match(/\b(Tasks?|Blocked|Approve|Reject|Review|Settings|Search|Filter|In progress|moving again|No one|hours? ago|minutes? ago)\b/i);
@@ -281,15 +380,15 @@ async function screenChecks({ url, call, demo, browser }) {
       await page.goto(at("company/settings"));
       await page.getByRole("button", { name: "English", exact: true }).click();
       const rail = page.locator(".navo-rail");
-      await rail.getByText("Approve", { exact: true }).waitFor();
+      await rail.getByText("Settings", { exact: true }).waitFor();
       await page.goto(at("decisions"));
-      const words = await rail.innerText();
+      const words = (await rail.locator(".navo-rail-item, .navo-rail-section h2").allInnerTexts()).join(" ");
       expect(!/[À-ỹđĐ]/.test(words), `Thanh bên còn tiếng Việt: ${words.replace(/\n/g, " ")}`);
       expect(await page.evaluate(() => document.documentElement.lang) === "en", "Trang chưa khai báo tiếng Anh");
       await page.goto(at("company/settings"));
       await page.getByRole("button", { name: "Tiếng Việt", exact: true }).click();
-      await rail.getByText("Duyệt", { exact: true }).waitFor();
-      return "5 màn chính không lẫn tiếng Anh, đổi sang English rồi về Tiếng Việt đều giữ sau khi tải lại";
+      await rail.getByText("Cài đặt", { exact: true }).waitFor();
+      return "6 màn chính không lẫn tiếng Anh, đổi sang English rồi về Tiếng Việt đều giữ sau khi tải lại";
     }),
     scene("G18", async (page) => {
       const shown = () => page.locator("[data-navo-card]").evaluateAll((cards) => cards.map((card) => card.querySelector(".navo-tag").textContent));
@@ -317,6 +416,28 @@ async function screenChecks({ url, call, demo, browser }) {
   const REQUEST = "Thêm doanh thu theo ngày của tuần này";
   const MESSAGE = "Kiểm tra: đếm thêm kệ số 3";
   await Promise.all([
+    scene("G21", async (page) => {
+      await page.goto(at("everything"));
+      const card = page.locator(".navo-beside [data-attention-card]:visible");
+      await card.waitFor();
+      const box = page.locator('[data-testid="task-chat-composer-input"] :is(textarea, [contenteditable=true])');
+      const words = () => box.evaluate((field) => field.value ?? field.innerText);
+      await page.locator(".navo-beside").getByRole("button", { name: `Hỏi ${agents.chief.name}` }).click();
+      const code = await until(async () => (await words()).match(/LUM-\d+/)?.[0], "Câu hỏi về thẻ không vào ô nhắn");
+      const task = Object.values(tasks).find((entry) => entry.identifier === code);
+      const { id } = await call("POST", `/companies/${company.id}/chats/${agents.chief.id}`, {});
+      const mine = async () => (await call("GET", `/issues/${id}/comments`)).filter((comment) => comment.authorUserId && comment.body.includes(task.identifier));
+      expect(!(await mine()).length, "Câu hỏi tự gửi khi chưa bấm gửi");
+      await box.click();
+      await page.keyboard.press("Enter");
+      await until(async () => (await mine()).length === 1, "Tin nhắn không có trên server");
+      const reply = await until(async () => (await call("GET", `/issues/${id}/comments`)).find((comment) => comment.authorAgentId === agents.chief.id && comment.body.startsWith(`[${task.identifier} `)), "Trợ lý không trả lời", 30_000);
+      const chip = page.locator('[data-testid="task-chat-thread"] a[href*="/issues/"]', { hasText: `${task.identifier} ${task.title}` }).last();
+      await chip.click();
+      await page.locator(".navo-peek").getByText(task.title).first().waitFor();
+      expect(page.url().includes("/chats/"), `Đã rời Everything sang ${page.url()}`);
+      return `câu hỏi điền sẵn, chỉ gửi khi bấm, ${agents.chief.name} trả lời ${reply.body.length} chữ, việc trong câu trả lời mở ngay bên cạnh`;
+    }),
     scene("G17", async (page) => {
       const task = tasks.kho;
       await page.goto(at("issues?view=all"));
@@ -408,6 +529,230 @@ async function screenChecks({ url, call, demo, browser }) {
   ]);
 }
 
+const team = (page) => page.locator(".navo-rail-row").allInnerTexts();
+const words = (page) => page.locator('[data-testid="task-chat-composer-input"] :is(textarea, [contenteditable=true])');
+/** The status a person gets for a request. */
+const statusOf = (person, method, route, body) => person.call(method, route, body).then(() => 200, (error) => Number(/: (\d{3}) /.exec(error.message)?.[1]));
+
+/** An owner and two employees, each signed in in their own browser. */
+async function asPeople(id, browser, { url, people, lets }) {
+  const at = (route) => `${url}/${people.company.issuePrefix}/${route}`;
+  const pages = {};
+  for (const name of ["owner", "lan", "duc"]) {
+    const context = await browser.newContext({ ...DESKTOP, name: undefined, locale: "vi-VN", timezoneId: "Asia/Ho_Chi_Minh" });
+    await context.addCookies(people[name].cookies);
+    pages[name] = await context.newPage();
+    pages[name].setDefaultTimeout(20_000);
+  }
+  try {
+    return await lets({ ...people, pages, at });
+  } finally {
+    for (const [name, page] of Object.entries(pages)) await page.screenshot({ path: path.join(OUT, `${id}-${name}.png`) }).catch(() => {});
+    await Promise.all(Object.values(pages).map((page) => page.context().close()));
+  }
+}
+
+async function ownAssistants({ company, owner, lan, duc, chief, marketer, pages, at }) {
+  await pages.lan.goto(at("everything"));
+  await pages.lan.locator('[data-navo-assistant="none"]').waitFor();
+  expect(!(await team(pages.lan)).includes(chief.name) && (await team(pages.lan)).includes(marketer.name), `Lan thấy: ${await team(pages.lan)}`);
+  await pages.lan.getByLabel("Tên trợ lý").fill("Trợ lý của Lan");
+  await pages.lan.screenshot({ path: path.join(OUT, "G23-tao.png") });
+  await pages.lan.getByRole("button", { name: "Tạo trợ lý", exact: true }).click();
+  await pages.lan.waitForURL(/\/chats\//);
+  const { mine } = await lan.call("GET", `/companies/${company.id}/navo/assistants`);
+  expect(mine.length === 1, "Server không ghi trợ lý của Lan");
+  await words(pages.lan).click();
+  await pages.lan.keyboard.type("Hôm nay có gì cần tôi quyết?");
+  await pages.lan.keyboard.press("Enter");
+  const chat = await lan.call("POST", `/companies/${company.id}/chats/${mine[0].agentId}`, {});
+  await until(async () => (await lan.call("GET", `/issues/${chat.id}/comments`)).some((comment) => comment.authorAgentId === mine[0].agentId), "Trợ lý của Lan không trả lời", 40_000);
+  expect(!(await pages.lan.getByText("đọc được cuộc chat này").count()), "Chat của Lan còn dòng ghi ai đọc được");
+
+  const use = `/companies/${company.id}/chats/${mine[0].agentId}`;
+  expect(await statusOf(owner, "GET", `/issues/${chat.id}/comments`) === 200, "Chủ công ty không đọc được chat của Lan");
+  expect(await statusOf(duc, "GET", `/issues/${chat.id}/comments`) === 404, "Đồng nghiệp đọc được chat của Lan");
+  for (const person of [owner, duc]) expect(await statusOf(person, "POST", use, {}) === 403, `${person.name} chat được với trợ lý của Lan`);
+  expect(await statusOf(duc, "PATCH", `/agents/${mine[0].agentId}`, { title: "Của tôi" }) === 403, "Đồng nghiệp sửa được trợ lý của Lan");
+
+  await pages.duc.goto(at("everything"));
+  await pages.duc.locator('[data-navo-assistant="none"]').waitFor();
+  expect((await team(pages.duc)).join() === marketer.name, `Đức thấy: ${await team(pages.duc)}`);
+  await pages.duc.goto(at(`chats/${mine[0].agentId}`));
+  await pages.duc.getByText("là trợ lý riêng của người khác").waitFor();
+  expect(!(await pages.duc.getByRole("link", { name: "Đọc cuộc chat" }).count()), "Đồng nghiệp thấy nút đọc chat");
+  await pages.owner.goto(at("everything"));
+  await pages.owner.waitForURL(new RegExp(`/chats/${chief.urlKey}$`));
+  await pages.owner.goto(at(`chats/${mine[0].agentId}`));
+  await pages.owner.getByRole("link", { name: "Đọc cuộc chat" }).click();
+  await pages.owner.getByText("Hôm nay có gì cần tôi quyết?").first().waitFor();
+  await pages.owner.locator("[data-navo-reading]").waitFor();
+  expect(!(await words(pages.owner).count()), "Chủ công ty vẫn thấy ô nhắn trong chat của Lan");
+  return "Lan tự tạo trợ lý và được trả lời; chủ công ty đọc được nhưng không nhắn được; Đức không thấy, không đọc, không nhắn, không sửa được";
+}
+
+/** The owner turns shared agents on and off for Lan. */
+async function givenAgents({ company, owner, lan, duc, marketer, accountant, pages, at }) {
+  const chatWith = (agent) => `/companies/${company.id}/chats/${agent.id}`;
+  const old = await lan.call("POST", chatWith(marketer), {});
+  await lan.call("POST", `/issues/${old.id}/comments`, { body: "Viết giúp bài đăng tuần này", clientRequestId: crypto.randomUUID() });
+  expect(await statusOf(lan, "POST", chatWith(accountant), {}) === 403, `Lan chat được với ${accountant.name} khi chưa được cấp`);
+
+  await pages.owner.goto(at("company/settings/members"));
+  const row = pages.owner.locator(`[data-navo-access="${lan.id}"]`);
+  await row.getByText("1/2 nhân sự AI").waitFor();
+  await row.getByRole("button").first().click();
+  await row.getByRole("switch", { name: accountant.name }).click();
+  await row.getByText("2/2 nhân sự AI").waitFor();
+  await until(async () => await statusOf(lan, "POST", chatWith(accountant), {}) === 200, `Đã bật mà Lan vẫn không chat được với ${accountant.name}`);
+  await row.getByRole("switch", { name: marketer.name }).click();
+  await row.getByText("1/2 nhân sự AI").waitFor();
+  await until(async () => await statusOf(lan, "POST", `/issues/${old.id}/comments`, { body: "Còn đó không?", clientRequestId: crypto.randomUUID() }) === 403, `Đã tắt mà Lan vẫn nhắn được cho ${marketer.name}`);
+  await pages.owner.screenshot({ path: path.join(OUT, "G24-chon.png") });
+  await pages.owner.reload();
+  await row.getByText("1/2 nhân sự AI").waitFor();
+  expect(await statusOf(lan, "POST", `/companies/${company.id}/issues`, { title: "Việc thử", assigneeAgentId: marketer.id }) === 403, `Lan giao được việc cho ${marketer.name}`);
+  expect(await statusOf(lan, "PUT", `/companies/${company.id}/navo/access/${lan.id}`, { agentIds: [marketer.id], allowed: true }) === 403, "Lan tự cấp quyền cho mình được");
+
+  await pages.lan.goto(at("agents/all"));
+  await pages.lan.locator(".navo-rail-row", { hasText: accountant.name }).waitFor();
+  expect(!(await team(pages.lan)).includes(marketer.name), `Lan vẫn thấy ${marketer.name} ở thanh bên`);
+  await pages.lan.locator("#main-content").getByText(accountant.name, { exact: true }).first().waitFor();
+  expect(!(await pages.lan.locator("#main-content").getByText(marketer.name, { exact: true }).count()), `Lan vẫn thấy ${marketer.name} ở Đội ngũ`);
+  const { others } = await lan.call("GET", `/companies/${company.id}/navo/assistants`);
+  const personal = (await owner.call("GET", `/companies/${company.id}/agents`)).filter((agent) => others.includes(agent.id));
+  expect(personal.length, "Không có trợ lý của người khác để thử");
+  await pages.owner.goto(at("agents/all"));
+  for (const { name } of personal) {
+    expect(!(await pages.lan.locator("#main-content").getByText(name, { exact: true }).count()), `Lan thấy ${name}, trợ lý của người khác, ở Đội ngũ`);
+    await pages.owner.locator("#main-content").getByText(name, { exact: true }).first().waitFor();
+  }
+  await pages.lan.goto(at(`chats/${marketer.urlKey}`));
+  await pages.lan.getByText(`Bạn chưa được dùng ${marketer.name}`).waitFor();
+  await pages.lan.getByRole("link", { name: "Đọc cuộc chat cũ" }).click();
+  await pages.lan.getByText("Viết giúp bài đăng tuần này").first().waitFor();
+  await pages.lan.locator("[data-navo-reading]").waitFor();
+  expect(!(await words(pages.lan).count()), `Lan vẫn thấy ô nhắn trong chat cũ với ${marketer.name}`);
+  await pages.lan.screenshot({ path: path.join(OUT, "G24-chat-cu.png") });
+  await pages.lan.goto(at("company/settings/members"));
+  await pages.lan.getByText("Bạn không có quyền quản lý thành viên").waitFor();
+  expect(!(await pages.lan.locator("[data-navo-access]").count()), "Nhân viên thấy chỗ cấp quyền");
+
+  const task = await owner.call("POST", `/companies/${company.id}/issues`, { title: "Đối chiếu tiền tuần này", assigneeAgentId: accountant.id });
+  await pages.duc.goto(at(`issues/${task.identifier}`));
+  await pages.duc.locator("[data-navo-not-given]").waitFor();
+  // The box is still there: a comment is also for the people on the task.
+  await words(pages.duc).first().waitFor();
+  return `chủ công ty bật ${accountant.name} và tắt ${marketer.name} cho Lan; Lan dùng được ngay người vừa bật, không nhắn, giao việc hay thấy được người vừa tắt, vẫn đọc chat cũ, và không tự cấp quyền được`;
+}
+
+/** Lan asks without naming anyone; the assistant chooses out of the agents Lan may use, and Lan decides what has to be decided. */
+async function handsWorkOn({ company, owner, lan, marketer, accountant, pages, at }) {
+  const allow = (agent, allowed) => owner.call("PUT", `/companies/${company.id}/navo/access/${lan.id}`, { agentIds: [agent.id], allowed });
+  await allow(marketer, true);
+  await allow(accountant, false);
+  const mine = async () => (await lan.call("GET", `/companies/${company.id}/navo/assistants`)).mine[0];
+  if (!(await mine())) await lan.call("POST", `/companies/${company.id}/navo/assistant`, { name: "Trợ lý của Lan" });
+  const { agentId } = await mine();
+  const chat = await lan.call("POST", `/companies/${company.id}/chats/${agentId}`, {});
+  const said = async (text) => (await lan.call("GET", `/issues/${chat.id}/comments`)).find((comment) => comment.authorAgentId === agentId && comment.body.includes(text));
+  const tasks = () => lan.call("GET", `/companies/${company.id}/issues`);
+  const ask = async (text) => {
+    await words(pages.lan).click();
+    await pages.lan.keyboard.type(text);
+    await pages.lan.keyboard.press("Enter");
+  };
+  await pages.lan.goto(at("everything"));
+  await words(pages.lan).waitFor();
+
+  const POST = "Viết bài khoe áo dài mới về";
+  await ask(POST);
+  const task = await until(async () => (await tasks()).find((entry) => entry.title === POST), "Trợ lý không tạo việc", 40_000);
+  expect(task.assigneeAgentId === marketer.id, `Việc không tới ${marketer.name}`);
+  await until(() => said(`Tôi giao cho ${marketer.name}`), "Trợ lý không nói đã giao cho ai", 40_000);
+  const line = pages.lan.locator(`[data-navo-handed-task="${task.identifier}"]`);
+  await line.getByText(marketer.name, { exact: true }).waitFor();
+  await pages.lan.screenshot({ path: path.join(OUT, "G25-dang-lam.png") });
+  await line.click();
+  await pages.lan.locator(".navo-peek").getByText(POST).first().waitFor();
+  expect(pages.lan.url().includes("/chats/"), `Đã rời Everything sang ${pages.lan.url()}`);
+  const waiting = pages.lan.locator('[data-navo-waiting="1"]');
+  // Paperclip refreshes the list every 45 seconds outside its own page.
+  await waiting.waitFor({ timeout: 15_000 });
+  expect((await lan.call("GET", `/issues/${task.id}/interactions`)).at(-1).status === "pending", "Thẻ đã bị trả lời trước khi Lan bấm");
+  await line.waitFor({ state: "detached" });
+  await waiting.getByRole("button").first().click();
+  const card = pages.lan.locator(".navo-beside [data-attention-card]:visible");
+  await card.getByRole("button", { name: "Đăng", exact: true }).click();
+  await until(() => said("Xong rồi bạn nhé"), "Việc xong mà trợ lý không báo lại", 60_000);
+
+  await pages.lan.getByTestId("coordinator-chat-decision-receipt").getByText("Đã duyệt").waitFor();
+  const MONEY = "Đối chiếu doanh thu tuần này";
+  await ask(MONEY);
+  await until(() => said("cần người làm Kế toán"), `Trợ lý không nói là thiếu người làm Kế toán`, 40_000);
+  expect(!(await tasks()).some((entry) => entry.title === MONEY), `Trợ lý vẫn tạo việc cho ${accountant.name}`);
+  await pages.lan.screenshot({ path: path.join(OUT, "G25-xong.png") });
+  return `Lan không nêu tên ai, trợ lý tự giao cho ${marketer.name}; thẻ chờ Lan bấm, xong thì báo lại trong chat; việc của ${accountant.name} không được giao vì Lan chưa được dùng`;
+}
+
+/** A card about the whole company reaches the owner, and an employee cannot start the waiting task of an agent they were not given. */
+async function nothingMissed({ company, owner, lan, accountant, pages, at }) {
+  await owner.call("PUT", `/companies/${company.id}/navo/access/${lan.id}`, { agentIds: [accountant.id], allowed: false });
+  const count = async (page) => Number(await page.locator("[data-navo-waiting]").getAttribute("data-navo-waiting"));
+  await pages.owner.goto(at("everything"));
+  await pages.owner.locator("[data-navo-waiting]").waitFor();
+  const before = await count(pages.owner);
+  const broken = await owner.call("POST", `/companies/${company.id}/agents`, { name: "Sơn", role: "general", title: "In ấn", adapterType: "process", adapterConfig: { command: process.execPath, args: ["-e", "process.exit(3)"] } });
+  await owner.call("POST", `/agents/${broken.id}/wakeup`, {});
+  await until(async () => (await owner.call("GET", `/agents/${broken.id}`)).status === "error", "Nhân sự hỏng không báo lỗi", 30_000);
+  await pages.owner.reload();
+  await until(async () => (await count(pages.owner)) === before + 1, `Nhân sự AI bị lỗi mà số thẻ của chủ công ty vẫn là ${before}`);
+  await pages.owner.goto(at("decisions"));
+  await pages.owner.getByRole("button", { name: "Tất cả" }).first().click().catch(() => {});
+  await pages.owner.locator("[data-attention-card]", { hasText: broken.name }).first().waitFor();
+  await pages.owner.screenshot({ path: path.join(OUT, "G26-the.png") });
+
+  const task = await owner.call("POST", `/companies/${company.id}/issues`, { title: "Trả tiền vải tháng này", status: "backlog", assigneeAgentId: accountant.id });
+  expect(await statusOf(lan, "PATCH", `/issues/${task.id}`, { status: "todo" }) === 403, `Lan cho ${accountant.name} bắt đầu việc được`);
+  await pages.lan.goto(at(`issues/${task.identifier}`));
+  await pages.lan.locator("[data-navo-not-given]").waitFor();
+  await words(pages.lan).first().click();
+  await pages.lan.keyboard.type("Khi nào trả vậy?");
+  await pages.lan.keyboard.press("Enter");
+  await until(async () => (await owner.call("GET", `/issues/${task.id}/comments`)).length === 1, "Bình luận của Lan không được lưu");
+  await pages.lan.getByText("Khi nào trả vậy?").first().waitFor();
+  expect(!(await pages.lan.getByText("Đang chuẩn bị").count()), `Màn của Lan báo ${accountant.name} đang làm, trong khi không chạy`);
+  for (const size of [DESKTOP.viewport, PHONE.viewport]) {
+    await pages.lan.setViewportSize(size);
+    const [note, box] = [await pages.lan.locator("[data-navo-not-given]").boundingBox(), await words(pages.lan).first().boundingBox()];
+    expect(note && note.y + note.height <= box.y, `Màn rộng ${size.width}px: lời giải thích không nằm trên ô nhắn`);
+  }
+  await pages.lan.screenshot({ path: path.join(OUT, "G26-lan.png") });
+  expect((await owner.call("GET", `/issues/${task.id}`)).status === "backlog", "Việc đã bị chuyển đi");
+  return `thẻ báo ${broken.name} bị lỗi tới chủ công ty; Lan không cho ${accountant.name} bắt đầu việc đang chờ được, bình luận thì được lưu và màn nói rõ ${accountant.name} không làm theo`;
+}
+
+/** People have to sign in here, so this check gets a server of its own. */
+async function withAccounts() {
+  const checks = { G23: ownAssistants, G24: givenAgents, G25: handsWorkOn, G26: nothingMissed };
+  const ids = Object.keys(checks).filter(wanted);
+  if (!ids.length) return;
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "navo-verify-"));
+  let server;
+  let browser;
+  try {
+    [server, browser] = await Promise.all([startServer({ home, port: await freePort(), isolated: true, accounts: true, logFile: path.join(OUT, "server-accounts.log") }), openBrowser()]);
+    const people = await addDemoPeople(server.url);
+    for (const id of ids) await check(id, () => asPeople(id, browser, { url: server.url, people, lets: checks[id] }));
+  } catch (error) {
+    for (const id of ids) if (!results.has(id)) await check(id, () => { throw new Error(`Chưa chạy được. ${error.message}`); });
+  } finally {
+    await browser?.close();
+    await server?.stop();
+    removeHome(home);
+  }
+}
+
 async function onServer() {
   const ids = ON_SERVER.filter(wanted);
   if (!ids.length) return;
@@ -436,11 +781,13 @@ fs.mkdirSync(OUT, { recursive: true });
 await Promise.all([
   check("G1", coreUntouched),
   check("G2", replacementsMatch),
-  check("G3", async () => { const { code, out } = await typecheck(); expect(!code, out); return "tsc không báo lỗi"; }),
+  check("G3", typesFit),
   check("G4", buildIsNavo),
 ]);
-if (wanted("G4") ? results.get("G4").ok : fs.existsSync(path.join(DIST, "index.html"))) await onServer();
-else for (const id of ON_SERVER) await check(id, () => { throw new Error("Chưa chạy vì chưa có bản build"); });
+if (wanted("G4") ? results.get("G4").ok : fs.existsSync(path.join(DIST, "index.html"))) {
+  await onServer();
+  await Promise.all([withAccounts(), check("G22", serverRules)]);
+} else for (const id of [...ON_SERVER, "G22", "G23", "G24", "G25", "G26"]) await check(id, () => { throw new Error("Chưa chạy vì chưa có bản build"); });
 
 const rows = Object.keys(NAMES).filter((id) => results.has(id)).map((id) => ({ id, ...results.get(id) }));
 const failed = rows.filter((row) => !row.ok);

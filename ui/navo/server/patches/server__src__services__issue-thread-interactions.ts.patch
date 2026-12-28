@@ -1,0 +1,18 @@
+--- a/server/src/services/issue-thread-interactions.ts
++++ b/server/src/services/issue-thread-interactions.ts
+@@ -214,6 +214,7 @@ import {
+   issueThreadInteractionResolutionError,
+   type IssueThreadInteractionResolverRestriction,
+ } from "./issue-thread-interaction-resolution.js";
++import { askThePerson } from "../../../ui/navo/server/src/handing-on.js";
+ import {
+   createPullRequestMergeStateResolver,
+   extractGitHubPullRequestReferences,
+@@ -5898,6 +5899,7 @@ export function issueThreadInteractionService(
+       const data = normalizeCreateInteractionInput(
+         createIssueThreadInteractionSchema.parse(input),
+       );
++      await askThePerson(db, data);
+       if (data.kind === "request_confirmation" && data.payload.projectGitAuthorization) {
+         if (data.payload.toolAction || data.payload.secretProposal || data.payload.qualityReview || data.payload.target || data.addresseeAgentId)
+           throw unprocessable("Project GitHub authorization requires its own human consent card");

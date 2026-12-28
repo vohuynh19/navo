@@ -413,7 +413,7 @@
   "An authorized user must approve each hire before the agent can run.": "Người có quyền phải duyệt thì nhân sự AI mới làm việc.",
   "Each owner saves as soon as you choose it.": "Chọn là lưu ngay.",
   "Default decision owner": "Người duyệt mặc định",
-  "When a card needs a person but has no explicit owner, it goes to this user's For you list. Leave as Unassigned to keep ownerless cards in the claimable pool.": "Thẻ chưa ghi tên ai sẽ tới người này.",
+  "When a card needs a person but has no explicit owner, it goes to this user's For you list. Leave as Unassigned to keep ownerless cards in the claimable pool.": "Thẻ chưa ghi tên ai sẽ tới người này. Chưa chọn thì tới chủ công ty.",
   "Budget owner": "Người giữ ngân sách",
   "A budget hard stop also goes to this user's For you list, with Raise limit and Keep paused. The Company view still shows it to every operator.": "Khi chạm mức trần, người này được hỏi nên tăng hay dừng.",
   "Interaction governance": "Ai được trả lời thẻ",
@@ -661,8 +661,8 @@
   "Details": "Chi tiết",
   "Do you accept this plan?": "Bạn duyệt kế hoạch này không?",
   "Work with {0}": "Nhắn cho {0}",
-  "Unassigned (no default owner)": "Chưa chọn ai",
-  "No budget owner (Company view only)": "Chưa chọn ai",
+  "Unassigned (no default owner)": "Chủ công ty",
+  "No budget owner (Company view only)": "Chủ công ty",
   "Open {0}": "Mở {0}",
   "Select {0}": "Chọn {0}",
   "Chat with {0}": "Nhắn cho {0}",
@@ -1010,7 +1010,73 @@
   "Expand {0}": "Mở {0}",
   "Dismiss {0}": "Bỏ qua {0}",
   "Task ID": "Mã việc",
-  "Paperclip-managed folder.": "Thư mục do NAVO quản lý."
+  "Paperclip-managed folder.": "Thư mục do NAVO quản lý.",
+  "changed status from {0} to {1}": "đổi trạng thái",
+  "changed status to {0}": "đổi trạng thái",
+  "reassigned the task": "đổi người làm",
+  "unassigned the task": "bỏ người làm",
+  "changed the description": "sửa mô tả",
+  "set priority to {0}": "đổi mức ưu tiên",
+  "{0} created the task": "{0} đã tạo việc",
+  "View task": "Xem việc",
+  "Commented on {0}": "Nhắn trong {0}",
+  "Added a comment": "Thêm tin nhắn",
+  "{0} wants to join": "{0} muốn tham gia",
+  "A new join request is waiting for approval.": "Có yêu cầu tham gia đang chờ duyệt.",
+  "View inbox": "Mở hộp việc",
+  "{0} started": "{0} bắt đầu làm",
+  "{0} errored": "{0} gặp lỗi",
+  "View agent": "Xem nhân sự AI",
+  "{0} couldn't start this chat": "{0} chưa mở được cuộc trò chuyện này",
+  "Open chat connections": "Mở kết nối chat",
+  "{0} run {1}": "{0}: lượt chạy {1}",
+  "timed out": "quá giờ",
+  "Trigger: {0}": "Kích hoạt: {0}",
+  "Loading conversation…": "Đang tải cuộc trò chuyện…",
+  "Loading chat…": "Đang tải…",
+  "Opening chat…": "Đang mở…",
+  "Opening conversation…": "Đang mở cuộc trò chuyện…",
+  "Loading agents…": "Đang tải nhân sự AI…",
+  "Show in side panel": "Hiện bên cạnh",
+  "Open in side panel": "Mở bên cạnh",
+  "Unable to load task preview.": "Chưa tải được phần xem trước.",
+  "Chat with an agent": "Nhắn cho nhân sự AI",
+  "One conversation per agent. Pick up where you left off.": "Mỗi nhân sự AI một cuộc trò chuyện, tiếp tục từ chỗ đang dở.",
+  "Search agents by name or role": "Tìm theo tên hoặc vai trò",
+  "Search by name or role…": "Tìm theo tên hoặc vai trò…",
+  "Couldn’t load agents. Try again.": "Chưa tải được nhân sự AI. Thử lại nhé.",
+  "No agents match “{0}”": "Không có ai khớp “{0}”",
+  "No agents yet.": "Chưa có nhân sự AI.",
+  "Try another name or role.": "Thử tên hoặc vai trò khác.",
+  "Clear search": "Xoá tìm kiếm",
+  "Open chat": "Mở trò chuyện",
+  "New chat": "Trò chuyện mới",
+  "Trying again...": "Đang thử lại…",
+  "Try again": "Thử lại",
+  "Stopping…": "Đang dừng…",
+  "Stop response": "Dừng trả lời",
+  "Interrupting…": "Đang ngắt…",
+  "Couldn't start": "Chưa chạy được",
+  "Run failed": "Lượt chạy bị lỗi",
+  "AI connection needed": "Cần kết nối AI",
+  "Couldn’t load activity.": "Chưa tải được hoạt động.",
+  "Loading activity…": "Đang tải hoạt động…",
+  "Paperclip queued your message. No need to resend it.": "Tin nhắn đã vào hàng chờ, không cần gửi lại.",
+  "Some task history could not be loaded.": "Một phần lịch sử chưa tải được.",
+  "Some task history is still loading.": "Lịch sử vẫn đang tải.",
+  "Loading task history…": "Đang tải lịch sử…",
+  "Queue as new message": "Xếp thành tin nhắn mới",
+  "Save queued message": "Lưu tin đang chờ",
+  "Upload failed": "Tải lên bị lỗi",
+  "No matches.": "Không có kết quả.",
+  "Pending decision": "Đang chờ quyết định",
+  "Message details": "Chi tiết tin nhắn",
+  "Activity history": "Lịch sử hoạt động",
+  "Now running": "Đang chạy",
+  "Show fewer": "Thu gọn",
+  "Private task": "Việc riêng tư",
+  "You do not have permission to manage organization members.": "Bạn không có quyền quản lý thành viên. Nhờ chủ công ty hoặc quản trị viên.",
+  "You do not have permission to manage organization invites.": "Bạn không có quyền quản lý lời mời. Nhờ chủ công ty hoặc quản trị viên."
  },
  "files": {
   "pages/AgentDetail.production.tsx": {
@@ -1050,7 +1116,8 @@
    "Start chatting": "Bắt đầu"
   },
   "components/IssueChatThread.tsx": {
-   "Working": "Đang làm"
+   "Working": "Đang làm",
+   "for {0}": "{0}"
   },
   "components/coordinator/CoordinatorRelativeTime.tsx": {
    "Just now": "Vừa xong"
@@ -1115,7 +1182,8 @@
   },
   "components/task-chat/TaskChatLiveRunPill.tsx": {
    "Working": "Đang làm",
-   "Stopped": "Đã dừng"
+   "Stopped": "Đã dừng",
+   "for {0}": "{0}"
   },
   "lib/routine-list-view.ts": {
    "Enabled": "Đang bật",
@@ -1171,6 +1239,18 @@
   },
   "components/IssueRow.tsx": {
    "Archive": "Lưu trữ"
+  },
+  "context/LiveUpdatesProvider.tsx": {
+   "failed": "bị lỗi",
+   "cancelled": "đã huỷ",
+   "succeeded": "xong",
+   "Someone": "Có người"
+  },
+  "components/coordinator/CoordinatorInteractionReceipt.tsx": {
+   "Approved": "Đã duyệt",
+   "Answers recorded": "Đã trả lời",
+   "Changes requested": "Đã yêu cầu sửa",
+   "View decision in task": "Xem quyết định trong việc"
   }
  }
 }

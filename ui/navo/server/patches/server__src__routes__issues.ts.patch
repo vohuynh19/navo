@@ -1,0 +1,46 @@
+--- a/server/src/routes/issues.ts
++++ b/server/src/routes/issues.ts
+@@ -4,6 +4,7 @@ import {
+   resolvePluginAvailabilityRecipient,
+   savePluginAvailabilityNotification,
+ } from "../services/plugin-availability-subscriptions.js";
++import { assertMayUse, refusalFor } from "../../../ui/navo/server/src/personal-agents.js";
+ import { assertAgentInteraction } from "../services/agent-interaction-policy.js";
+ import { isStandardTrustRequest } from "./agent-person-authz.js";
+ import {
+@@ -16918,7 +16919,8 @@ export function issueRoutes(
+                 Array.isArray(req.body.blockedByIssueIds) &&
+                 req.body.blockedByIssueIds.length > 0,
+             })) ||
+-          shouldResumeInProgressScheduledRetry);
++          shouldResumeInProgressScheduledRetry) &&
++        !(await refusalFor(db, requestedAssigneeAgentId, req.actor));
+       const updateReferenceSummaryBefore = titleOrDescriptionChanged
+         ? await issueReferencesSvc.listIssueReferenceSummary(existing.id)
+         : null;
+@@ -22051,6 +22053,7 @@ export function issueRoutes(
+         res.json(conversation);
+         return;
+       }
++      await assertMayUse(db, agent.id, { userId: req.actor.userId });
+       const issue = await svc.create(companyId, {
+         title: `Chat with ${agent.name}`, generateConversationTitle: true, assigneeAgentId: agent.id,
+         conversationAgentId: agent.id, conversationUserId: req.actor.userId,
+@@ -22116,6 +22119,7 @@ export function issueRoutes(
+       if (issue.conversationAgentId && req.actor.type === "board") {
+         if (!req.actor.userId) throw forbidden("User access required");
+         if (req.actor.userId !== issue.conversationUserId) throw forbidden("Only the conversation owner can send messages or start a new session");
++        await assertMayUse(db, issue.conversationAgentId, { userId: req.actor.userId });
+         if (!req.body.clientRequestId) throw unprocessable("Chat messages require a clientRequestId for safe retries");
+         if (!(await assertAgentIssueCommentAllowed(req, res, issue))) return;
+         if (req.body.body.trim() !== "/new" && !(await assertBoardCommentNotPaused(req, res, issue))) return;
+@@ -22341,7 +22345,8 @@ export function issueRoutes(
+             checkoutRunId: issue.checkoutRunId,
+             executionRunId: issue.executionRunId,
+           }) ||
+-          shouldResumeInProgressScheduledRetry);
++          shouldResumeInProgressScheduledRetry) &&
++        !(await refusalFor(db, issue.assigneeAgentId, req.actor));
+       const hasUnresolvedFirstClassBlockers =
+         isBlocked && effectiveMoveToTodoRequested
+           ? (await svc.getDependencyReadiness(issue.id))

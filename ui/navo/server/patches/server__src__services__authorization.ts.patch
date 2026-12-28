@@ -1,0 +1,177 @@
+--- a/server/src/services/authorization.ts
++++ b/server/src/services/authorization.ts
+@@ -18,6 +18,7 @@ import type { Db } from "@paperclipai/db";
+ import { preparedStatement, preparedStatements } from "./prepared-statements.js";
+ import { agentInteractionDenial, type AgentInteractionDenial, type AgentInteractionOperation } from "./agent-interaction-policy.js";
+ import { currentPluginInteractionOrigin } from "./plugin-interaction-context.js";
++import { personalAgentRefusal } from "../../../ui/navo/server/src/personal-agents.js";
+ import { withHumanDirectedWork } from "./human-directed-work.js";
+ import { hasOwnerChatInstructionAuthority } from "./owner-chat-instruction-authority.js";
+ import { canonicalExecutionUuid } from "./execution-identity.js";
+@@ -806,31 +807,66 @@ function implicitIssueOwnerCondition(
+   return sql<boolean>`coalesce(${match}, false)`;
+ }
+ 
+-function issuePrivacyPrincipalConditionForPrincipal(
++type AgentChatAudienceOptions = { delegation?: "agent" | "person"; chatUserId?: string };
++
++/** An agent chat belongs to one person, even when its task is open. Owners and
++ * admins may read it in person; an agent that acts for them may not. */
++function agentChatAudienceConditions(
+   principal: PrivacyPrincipalSpec | null,
+-  options: { joinedProject?: boolean } = {},
+-): SQL<boolean> {
+-  const implicit = implicitIssueOwnerCondition({
+-    responsibleUserId: sql`n.responsible_user_id`,
+-    createdByUserId: sql`n.created_by_user_id`,
+-    assigneeUserId: sql`n.assignee_user_id`,
+-    assigneeAgentId: sql`n.assignee_agent_id`,
+-  }, principal);
+-  const grant = principal ? sql`(exists (
+-    select 1 from ${issueAccessGrants} g where g.issue_id = n.id
++  { delegation, chatUserId }: AgentChatAudienceOptions,
++): { member: SQL<boolean>; administrator: SQL<boolean> } {
++  const ordinaryTask = sql`"issues"."conversation_user_id" is null`;
++  if (!principal) {
++    const sameChatUser = chatUserId ? sql`"issues"."conversation_user_id" = ${chatUserId}` : sql`false`;
++    return { member: sql<boolean>`(${ordinaryTask} or ${sameChatUser})`, administrator: sql<boolean>`false` };
++  }
++  // The person's own condition is intersected with a delegated agent's.
++  if (delegation === "agent") return { member: sql<boolean>`true`, administrator: sql<boolean>`false` };
++  const participant = principal.type === "agent"
++    ? sql`"issues"."conversation_agent_id" = ${privacyUuidExpr(principal.id)}`
++    : sql`"issues"."conversation_user_id" = ${privacyTextExpr(principal.id)}`;
++  const administrator = principal.type === "user" && delegation !== "person"
++    ? sql<boolean>`("issues"."conversation_user_id" is not null and exists (
++      select 1 from ${companyMemberships} cm
++      where cm.company_id = "issues"."company_id" and cm.principal_type = 'user'
++        and cm.principal_id = ${privacyTextExpr(principal.id)} and cm.status = 'active'
++        and cm.membership_role in ('owner', 'admin')))`
++    : sql<boolean>`false`;
++  return {
++    member: sql<boolean>`(${ordinaryTask} or ${participant} or ${issueGrantCondition(sql`"issues"."id"`, sql`"issues"."company_id"`, principal)})`,
++    administrator,
++  };
++}
++
++function issueGrantCondition(issueId: SQL, companyId: SQL, principal: PrivacyPrincipalSpec): SQL {
++  return sql`(exists (
++    select 1 from ${issueAccessGrants} g where g.issue_id = ${issueId}
+       and g.subject_type = ${principal.type} and g.subject_id = ${privacyTextExpr(principal.id)}
+       and g.revoked_at is null
+   ) or exists (
+     select 1 from ${issueAccessGrants} g
+-    join ${teamMembers} tm on tm.company_id = n.company_id and tm.team_id = ${safeTeamUuidSql(sql`g.subject_id`)}
++    join ${teamMembers} tm on tm.company_id = ${companyId} and tm.team_id = ${safeTeamUuidSql(sql`g.subject_id`)}
+     join ${teams} t on t.id = tm.team_id and t.company_id = tm.company_id
+-    where g.issue_id = n.id
++    where g.issue_id = ${issueId}
+       and g.subject_type = 'team'
+       and g.revoked_at is null
+       and tm.subject_type = ${principal.type}
+       and tm.subject_id = ${privacyTextExpr(principal.id)}
+       and t.archived_at is null
+-  ))` : sql`false`;
++  ))`;
++}
++
++function issuePrivacyPrincipalConditionForPrincipal(
++  principal: PrivacyPrincipalSpec | null,
++  options: { joinedProject?: boolean } & AgentChatAudienceOptions = {},
++): SQL<boolean> {
++  const implicit = implicitIssueOwnerCondition({
++    responsibleUserId: sql`n.responsible_user_id`,
++    createdByUserId: sql`n.created_by_user_id`,
++    assigneeUserId: sql`n.assignee_user_id`,
++    assigneeAgentId: sql`n.assignee_agent_id`,
++  }, principal);
++  const grant = principal ? issueGrantCondition(sql`n.id`, sql`n.company_id`, principal) : sql`false`;
+   const projectMember = principal ? sql`exists (
+     select 1 from ${projects} p
+     where p.id = n.project_id and p.company_id = n.company_id and p.visibility = 'private'
+@@ -917,7 +953,8 @@ function issuePrivacyPrincipalConditionForPrincipal(
+   const openUnrestricted = sql<boolean>`coalesce(${issues.visibility} = 'open'
+     and ${issues.privacyParentIssueId} is null
+     and ${notPrivateProject}, false)`;
+-  return sql<boolean>`coalesce(${channelPrivacyGate} and (${openUnrestricted} or ${directImplicit} or exists (
++  const chatAudience = agentChatAudienceConditions(principal, options);
++  return sql<boolean>`coalesce(${chatAudience.administrator} or (${chatAudience.member} and ${channelPrivacyGate} and (${openUnrestricted} or ${directImplicit} or exists (
+     with recursive privacy_ancestors as (
+       select p.id, p.company_id, p.privacy_parent_issue_id, p.visibility, p.project_id,
+         p.responsible_user_id, p.created_by_user_id, p.assignee_user_id, p.assignee_agent_id
+@@ -952,11 +989,11 @@ function issuePrivacyPrincipalConditionForPrincipal(
+           and private_project.company_id = restricted.company_id
+         where restricted.visibility = 'private' or private_project.visibility = 'private'
+       )
+-  )), false)`;
++  ))), false)`;
+ }
+ 
+-function issuePrivacyPrincipalCondition(actor: AuthorizationActor): SQL<boolean> {
+-  return issuePrivacyPrincipalConditionForPrincipal(issuePrivacyPrincipal(actor));
++function issuePrivacyPrincipalCondition(actor: AuthorizationActor, delegation?: "agent" | "person"): SQL<boolean> {
++  return issuePrivacyPrincipalConditionForPrincipal(issuePrivacyPrincipal(actor), { delegation });
+ }
+ 
+ function issuePrivacyConditionForShape(
+@@ -967,12 +1004,15 @@ function issuePrivacyConditionForShape(
+   if (shape === "user") {
+     return issuePrivacyPrincipalConditionForPrincipal({ type: "user", id: sql.placeholder("principalId") }, options);
+   }
+-  let condition = issuePrivacyPrincipalConditionForPrincipal({ type: "agent", id: sql.placeholder("principalId") }, options);
+   const userCount = shape === "agent:2" ? 2 : shape === "agent:1" ? 1 : 0;
++  let condition = issuePrivacyPrincipalConditionForPrincipal(
++    { type: "agent", id: sql.placeholder("principalId") },
++    { ...options, delegation: userCount > 0 ? "agent" : undefined },
++  );
+   for (let index = 0; index < userCount; index += 1) {
+     const userPlaceholder = sql.placeholder(`userId${index}`);
+     condition = sql<boolean>`(${condition}
+-      and ${issuePrivacyPrincipalConditionForPrincipal({ type: "user", id: userPlaceholder }, options)}
++      and ${issuePrivacyPrincipalConditionForPrincipal({ type: "user", id: userPlaceholder }, { ...options, delegation: "person" })}
+       and exists (select 1 from ${companyMemberships} m where m.company_id = "issues"."company_id"
+         and m.principal_type = 'user' and m.principal_id = ${privacyTextExpr(userPlaceholder)} and m.status = 'active'))`;
+   }
+@@ -980,11 +1020,11 @@ function issuePrivacyConditionForShape(
+ }
+ 
+ function issuePrivacyCondition(actor: AuthorizationActor): SQL<boolean> {
+-  const own = issuePrivacyPrincipalCondition(actor);
+   const userIds = actor.type === "agent"
+     ? [...new Set([actor.onBehalfOfUserId, actor.authorizingUserId].filter((id): id is string => !!id))] : [];
++  const own = issuePrivacyPrincipalCondition(actor, userIds.length > 0 ? "agent" : undefined);
+   return userIds.reduce((condition, userId) => sql<boolean>`(${condition}
+-    and ${issuePrivacyPrincipalCondition({ type: "board", userId, ignoreInstanceAdmin: true })}
++    and ${issuePrivacyPrincipalCondition({ type: "board", userId, ignoreInstanceAdmin: true }, "person")}
+     and exists (select 1 from ${companyMemberships} m where m.company_id = ${issues.companyId}
+       and m.principal_type = 'user' and m.principal_id = ${userId} and m.status = 'active'))`, own);
+ }
+@@ -1000,6 +1040,19 @@ export async function canActorReadIssuePrivacy(db: Db | DbTransaction, actor: Au
+     .limit(1).then(rows => rows.length > 0);
+ }
+ 
++/** Content may enter a chat from an open task or from an open chat of the same
++ * person, because that chat has the same readers. */
++export async function canSendIssueContentToChat(
++  db: Db | DbTransaction,
++  source: { id: string; companyId: string },
++  chatUserId: string,
++) {
++  return db.select({ id: issues.id }).from(issues)
++    .where(and(eq(issues.id, source.id), eq(issues.companyId, source.companyId),
++      issuePrivacyPrincipalConditionForPrincipal(null, { chatUserId })))
++    .limit(1).then(rows => rows.length > 0);
++}
++
+ type DbTransaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
+ type AuthorizationDb = Db | DbTransaction;
+ 
+@@ -4071,6 +4124,8 @@ function createAuthorizationService(db: Db | DbTransaction, readSnapshot?: ReadA
+     const agentDecision = await measureWorkspaceAuthorization("authorization.base", () => decideBase(input));
+     const responsibleDecision = await measureWorkspaceAuthorization("authorization.responsible_user", () => applyResponsibleUserIntersection(input, agentDecision));
+     const intersectedDecision = await measureWorkspaceAuthorization("authorization.authorizing_user", () => applyAuthorizingUserIntersection(input, responsibleDecision));
++    const refusal = intersectedDecision.allowed ? await personalAgentRefusal(db, input) : null;
++    if (refusal) return deny({ action: input.action, reason: "deny_agent_interaction", explanation: refusal });
+     const interactionActorId = currentPluginInteractionOrigin()?.agentId
+       ?? (input.actor.type === "agent" ? input.actor.agentId : undefined);
+     if (intersectedDecision.allowed && interactionActorId && options?.interactionPolicy !== "defer_to_mutation") {

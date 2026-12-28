@@ -1,6 +1,9 @@
 {
   "commit": "0736be5b39ec3799bcc57cfe99470c503f334cab",
   "replaced": {
+    "api/attention.ts": "7f519dccec4c093e",
+    "api/errors.ts": "26da235c1ef2196a",
+    "components/AgentConversationsSidebar.tsx": "fb4191a08bc97838",
     "components/AnimatedPaperclipIcon.tsx": "9b50c76259aad626",
     "components/AnnouncementWell.tsx": "bdf60491c538f031",
     "components/BreadcrumbBar.tsx": "791d9203a79dbf67",
@@ -12,15 +15,30 @@
     "components/SidebarConnectApps.tsx": "60c0625a077e3c0e",
     "components/SidebarShell.tsx": "4be00f8f041071a5",
     "components/StandaloneBrowserControls.tsx": "28996487e114d694",
+    "components/TaskChatThread.tsx": "2992193c53a61afc",
+    "components/coordinator/CoordinatorChatDecisionReceipts.tsx": "a81904b770c41ac0",
+    "components/coordinator/CoordinatorChatTaskHandoffs.tsx": "d5447259ce3fa039",
     "components/coordinator/NeedsYouCardBodies.tsx": "dfb5fe49daca5fd2",
+    "components/primary-agent/PrimaryAgentPresentation.tsx": "58c048924f4b90b4",
+    "components/routine-page/useRoutineFormOptions.ts": "8b92fc441e68b133",
+    "components/task-chat/TaskChatComposerDock.tsx": "8bc80fff21968b7b",
+    "hooks/useRunnerSubmission.ts": "97388d1acbee47d6",
     "hooks/useTaskListCollection.ts": "866ce18a4db26078",
+    "lib/attention-close.ts": "891459015a4c10b8",
+    "lib/company-members.ts": "76756d6a5136cc78",
+    "lib/issue-chat-messages.ts": "f54bdf3f174ca5fe",
     "lib/issue-filters.ts": "50a41b1817b85af8",
+    "lib/live-invalidation-policy.ts": "36c08d450df81323",
+    "lib/recent-assignees.ts": "a6119cede436eb0b",
     "lib/task-status-presentation.ts": "72cfe327e73f9644",
+    "pages/AgentChat.tsx": "4351ac2e0629c43c",
+    "pages/CompanyAccess.tsx": "3b2f51848e8e1a7d",
     "pages/CompanySettings.tsx": "ec34feb7b97bbe36",
     "pages/Dashboard.tsx": "f7cdda65476a17ed",
     "pages/Issues.tsx": "c760b9e39ce24562",
     "pages/PluginPage.tsx": "86698be2b3aacbaf",
     "pages/ProjectDetail.tsx": "0a62d0fe542c62b9",
-    "pages/WhatNeedsMe.tsx": "659738f3e6de72ed"
+    "pages/WhatNeedsMe.tsx": "659738f3e6de72ed",
+    "pages/agents-page-queries.ts": "89bae8c973173f1d"
   }
 }

@@ -1,0 +1,42 @@
+--- a/server/src/services/routines.ts
++++ b/server/src/services/routines.ts
+@@ -84,6 +84,7 @@ import { getTelemetryClient } from "../telemetry.js";
+ import { withTelemetryCompany } from "../telemetry-company-scope.js";
+ import { getConfiguredSecretProvider } from "../secrets/configured-provider.js";
+ import { issueService } from "./issues.js";
++import { assertMayUse, assertRoutineMayRun } from "../../../ui/navo/server/src/personal-agents.js";
+ import { assertAssignableAgent } from "./agent-assignability.js";
+ import { visibleIssueCondition } from "./issue-visibility.js";
+ import { secretService } from "./secrets.js";
+@@ -2106,6 +2107,7 @@ export function routineService(
+         }
+ 
+         try {
++          if (!input.actor) await assertRoutineMayRun(txDb, assigneeAgentId, input.routine);
+           createdIssue = await issueSvc.create(input.routine.companyId, {
+             projectId,
+             projectWorkspaceId,
+@@ -3087,6 +3089,7 @@ export function routineService(
+       await assertOwnerTeam(companyId, input.ownerTeamId ?? null);
+       await assertRoutineFolder(companyId, input.folderId ?? null);
+       await assertAssignableAgent(db, companyId, input.assigneeAgentId ?? null, { kind: "routine" });
++      await assertMayUse(db, input.assigneeAgentId, { agentId: actor.agentId, userId: actor.userId ?? actor.actorResponsibleUserId });
+       if (input.goalId) await assertGoal(companyId, input.goalId);
+       if (input.parentIssueId) await assertParentIssue(companyId, input.parentIssueId);
+       const env = input.env === undefined || input.env === null
+@@ -3226,6 +3229,7 @@ export function routineService(
+       if (patch.folderId !== undefined) await assertRoutineFolder(existing.companyId, nextFolderId);
+       if (patch.assigneeAgentId !== undefined || patch.status === "active") {
+         await assertAssignableAgent(db, existing.companyId, nextAssigneeAgentId, { kind: "routine" });
++        await assertMayUse(db, nextAssigneeAgentId, { agentId: actor.agentId, userId: actor.userId ?? actor.actorResponsibleUserId });
+       }
+       if (patch.goalId) await assertGoal(existing.companyId, patch.goalId);
+       if (patch.parentIssueId) await assertParentIssue(existing.companyId, patch.parentIssueId);
+@@ -4148,6 +4152,7 @@ export function routineService(
+       await assertProject(routine.companyId, input.projectId ?? null);
+       const assigneeAgentId = input.assigneeAgentId ?? routine.assigneeAgentId ?? null;
+       await assertAssignableAgent(db, routine.companyId, assigneeAgentId, { kind: "routine" });
++      if (actor) await assertMayUse(db, assigneeAgentId, { agentId: actor.agentId, userId: actor.userId ?? actor.actorResponsibleUserId });
+       const trigger = input.triggerId ? await getTriggerById(input.triggerId) : null;
+       if (trigger && trigger.routineId !== routine.id) throw forbidden("Trigger does not belong to routine");
+       if (trigger && !trigger.enabled) throw conflict("Routine trigger is not active");

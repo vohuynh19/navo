@@ -1,0 +1,22 @@
+--- a/server/src/services/heartbeat/task-context.ts
++++ b/server/src/services/heartbeat/task-context.ts
+@@ -29,6 +29,7 @@ import { deriveCommentId, extractWakeCommentIds } from "../../modules/run-dispat
+ import { workspacePreferenceService } from "../workspace-preferences.js";
+ import { heartbeatExternalProvider } from "./external-provider.js";
+ import { readNativeReviewAssignmentContext } from "../native-runtime/native-review-participant.js";
++import { teamFor, withTeam } from "../../../../ui/navo/server/src/handing-on.js";
+ 
+ type RunPreparation = ReturnType<typeof createHeartbeatRunPreparation>;
+ type IssueContext = NonNullable<Awaited<ReturnType<RunPreparation["getIssueExecutionContext"]>>>;
+@@ -604,9 +605,10 @@ export async function prepareHeartbeatTaskContext(db: Db, input: HeartbeatTaskCo
+   const grokChatOffer = externalProvider === "grok_bot" && context.source === "issue.comment" && context.conversationMode === true
+     && issueRef?.workMode === "standard" && isConversation(issueContext) && issueContext?.originKind === "manual"
+     && !liveVoiceGuidance && !paperclipWakePayload?.externalChatProvider;
++  const team = await teamFor(db, agent.id, issueContext);
+   const markdown = (options: { includeDescription?: boolean; includeWakeComments?: boolean; includePlanBody?: boolean; grokChatOffer?: "full" | "compact" }) =>
+     assignmentPrefix
+-      + [buildPaperclipTaskMarkdown({ ...taskMarkdownInput, taskPlan, ...options }), standingChecks].filter(Boolean).join("\n\n")
++      + [withTeam(buildPaperclipTaskMarkdown({ ...taskMarkdownInput, taskPlan, ...options }), team), standingChecks].filter(Boolean).join("\n\n")
+       + chatCompletionInstruction(context);
+   let taskMarkdown = markdown({});
+   let taskMarkdownAssignment = markdown({ includeWakeComments: false, ...(grokChatOffer ? { grokChatOffer: "full" } : {}) });

@@ -1,13 +1,16 @@
 // Runs NAVO on this machine.
 //   node ui/navo/scripts/start.mjs           your own data, kept in ~/.navo
 //   node ui/navo/scripts/start.mjs --demo    a sample shop in a temporary folder, removed when you stop
+//   node ui/navo/scripts/start.mjs --demo --accounts    the same shop, where an owner and two employees sign in
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DIST, NAVO, ROOT, UI, api, build, freePort, needNode, prepareServer, removeHome, run, startServer } from "./lib.mjs";
 import { addDemoData } from "./demo-data.mjs";
+import { PEOPLE, addDemoPeople } from "./demo-people.mjs";
 
 const demo = process.argv.includes("--demo");
+const accounts = demo && process.argv.includes("--accounts");
 const must = async (label, work) => {
   console.log(`${label}…`);
   const { code, out } = await work();
@@ -16,7 +19,7 @@ const must = async (label, work) => {
 const newest = (target) => {
   const info = fs.statSync(target, { throwIfNoEntry: false });
   if (!info) return 0;
-  return info.isDirectory() ? Math.max(0, ...fs.readdirSync(target).filter((name) => name !== "node_modules" && name !== ".verify").map((name) => newest(path.join(target, name)))) : info.mtimeMs;
+  return info.isDirectory() ? Math.max(0, ...fs.readdirSync(target).filter((name) => !["node_modules", ".verify", ".server", ".patching", "server", "scripts", "docs"].includes(name)).map((name) => newest(path.join(target, name)))) : info.mtimeMs;
 };
 
 try { needNode(); } catch (error) { console.error(error.message); process.exit(1); }
@@ -37,7 +40,7 @@ if (!isNavo || newest(NAVO) > built || newest(path.join(UI, "src")) > built) awa
 const home = demo ? fs.mkdtempSync(path.join(os.tmpdir(), "navo-demo-")) : process.env.PAPERCLIP_HOME ?? path.join(os.homedir(), ".navo");
 fs.mkdirSync(home, { recursive: true });
 console.log("Mở server…");
-const server = await startServer({ home, port: await freePort(3100), isolated: demo, logFile: path.join(home, "navo.log") });
+const server = await startServer({ home, port: await freePort(3100), isolated: demo, accounts, logFile: path.join(home, "navo.log") });
 let stopping = false;
 const stop = async () => {
   if (stopping) return;
@@ -48,7 +51,10 @@ const stop = async () => {
 };
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
-if (demo) await addDemoData(api(server.url));
+if (accounts) {
+  await addDemoPeople(server.url, addDemoData);
+  console.log(`\nĐăng nhập bằng: ${Object.values(PEOPLE).map(({ name, email }) => `${name} (${email})`).join(", ")}\nMật khẩu mẫu nằm trong ui/navo/scripts/demo-people.mjs.`);
+} else if (demo) await addDemoData(api(server.url));
 console.log(`\nNAVO: ${server.url}\nDữ liệu: ${home}\nBấm Ctrl+C để dừng.`);
 await server.exit;
 await stop();

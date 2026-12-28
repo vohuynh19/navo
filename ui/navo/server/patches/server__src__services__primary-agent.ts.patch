@@ -1,0 +1,40 @@
+--- a/server/src/services/primary-agent.ts
++++ b/server/src/services/primary-agent.ts
+@@ -4,6 +4,8 @@ import type { PrimaryAgentPreference } from "@paperclipai/shared";
+ import { notFound, unprocessable } from "../errors.js";
+ import { persistActivity, publishActivity } from "./activity-log.js";
+ import { resourceMembershipService } from "./resource-memberships.js";
++import { allowAgents } from "../../../ui/navo/server/src/agent-access.js";
++import { assistantOf, isOnlyAgent, makePersonal, personOf } from "../../../ui/navo/server/src/personal-agents.js";
+ 
+ const preferenceWhere = (companyId: string, userId: string) => and(
+   eq(userCompanyPreferences.companyId, companyId), eq(userCompanyPreferences.userId, userId),
+@@ -12,6 +14,8 @@ const preferenceWhere = (companyId: string, userId: string) => and(
+ /** Call inside the transaction that creates the human's agent. The unique key
+  * arbitrates concurrent first creations; an explicit or cleared choice wins. */
+ export async function initializePrimaryAgent(db: Db, companyId: string, userId: string, agentId: string) {
++  if (!(await isOnlyAgent(db, companyId, agentId))) return allowAgents(db, companyId, userId, [agentId]);
++  await makePersonal(db, companyId, userId, agentId);
+   const [row] = await db.insert(userCompanyPreferences).values({
+     companyId, userId, primaryAgentId: agentId, primaryAgentInitialized: true,
+   }).onConflictDoUpdate({
+@@ -42,7 +46,8 @@ export async function clearPrimaryAgent(db: Db, companyId: string, agentId: stri
+ export function primaryAgentService(db: Db) {
+   async function get(companyId: string, userId: string): Promise<PrimaryAgentPreference> {
+     const row = await db.query.userCompanyPreferences.findFirst({ where: preferenceWhere(companyId, userId) });
+-    return { companyId, userId, primaryAgentId: row?.primaryAgentId ?? null, initialized: row?.primaryAgentInitialized ?? false };
++    const primaryAgentId = await assistantOf(db, companyId, userId, row?.primaryAgentId ?? null);
++    return { companyId, userId, primaryAgentId, initialized: row?.primaryAgentInitialized ?? false };
+   }
+   return {
+     get,
+@@ -57,6 +62,9 @@ export function primaryAgentService(db: Db) {
+         if (agent.status === "terminated" || agent.status === "pending_approval") {
+           throw unprocessable("Choose an active, approved agent as your primary.");
+         }
++        if (await personOf(txDb, agentId) !== userId) {
++          throw unprocessable("This agent is not your own assistant. Make one in Everything.");
++        }
+         await resourceMembershipService(txDb).updateAgent({ companyId, userId, agentId, state: "joined", actor });
+         // Serialize personal changes even when they target different agents.
+         await tx.insert(userCompanyPreferences).values({ companyId, userId }).onConflictDoNothing();

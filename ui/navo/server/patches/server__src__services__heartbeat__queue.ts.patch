@@ -1,0 +1,23 @@
+--- a/server/src/services/heartbeat/queue.ts
++++ b/server/src/services/heartbeat/queue.ts
+@@ -1,4 +1,5 @@
+ import { managedSandboxRequired } from "../managed-sandbox-host-floor.js";
++import { mayWake } from "../../../../ui/navo/server/src/personal-agents.js";
+ import { QUEUED_MESSAGES_DELIVERED_REASON } from "../../modules/wake-queue/index.js";
+ import { connectionIntentService } from "../connection-intents.js";
+ import { verifyBlockerStallWake } from "../recovery/blocker-stall-wakeups.js";
+@@ -4023,6 +4024,14 @@ export function createHeartbeatQueue(db: Db, dependencies: HeartbeatQueueDepende
+       reason === "issue_comment_mentioned" ||
+       enrichedContextSnapshot.wakeReason === "issue_comment_mentioned";
+     if (isMentionOnlyWake) return null;
++    if (!(await mayWake(db, agentId, {
++      issueId: issueId ?? null,
++      byUserId: opts.requestedByActorType === "user" ? opts.requestedByActorId ?? null : null,
++      byAgentId: opts.requestedByActorType === "agent" ? opts.requestedByActorId ?? null : null,
++      commentId: wakeCommentId ?? null,
++      direct: Boolean(wakeCommentId) || source === "assignment" || (source === "on_demand" && triggerDetail === "manual"),
++      reason,
++    }))) return null;
+ 
+     const initialIssueId = issueId;
+     const initialProjectId = readNonEmptyString(enrichedContextSnapshot.projectId);

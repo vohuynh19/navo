@@ -1,0 +1,20 @@
+--- a/server/src/app.ts
++++ b/server/src/app.ts
+@@ -211,6 +211,8 @@ import { announcementRoutes } from "./routes/announcements.js";
+ import { serverVersion } from "./version.js";
+ import { workspacePreferenceRoutes } from "./routes/workspace-preferences.js";
+ import { primaryAgentRoutes } from "./routes/primary-agent.js";
++import { navoRoutes } from "../../ui/navo/server/src/routes.js";
++import { preparePersonalAgents } from "../../ui/navo/server/src/personal-agents.js";
+ import { resourceMembershipRoutes } from "./routes/resource-memberships.js";
+ import { inboxDismissalRoutes } from "./routes/inbox-dismissals.js";
+ import { instanceSettingsRoutes } from "./routes/instance-settings.js";
+@@ -1278,6 +1280,8 @@ export async function createApp(
+ 
+   apiDispatch.use(museBoardRoutes(db, liveAuthPublicBaseUrl));
+   apiDispatch.use(museQualificationRoutes(db));
++  await preparePersonalAgents(db);
++  api.use(navoRoutes(db));
+   api.use(apiDispatch);
+   if (serverMetrics) app.use("/api", serverMetricsAgentPreHandler(serverMetrics));
+   app.use("/api", api);

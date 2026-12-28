@@ -1,5 +1,5 @@
 import {
-  Activity, BarChart3, Boxes, CircleCheckBig, FolderOpen, LayoutGrid, MessageCircle, Network, Package,
+  Activity, BarChart3, Boxes, CircleCheckBig, FolderOpen, Layers, LayoutGrid, MessageCircle, Network, Package,
   Repeat, Search, Settings, Target, Unplug, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 
@@ -11,12 +11,12 @@ export interface NavEntry {
   roots?: string[];
 }
 
-/** The app opens on what waits for the person. */
-export const HOME = "/decisions";
+/** The app opens on the chat with the person's own assistant, where waiting cards are pinned. */
+export const EVERYTHING: NavEntry = { to: "/everything", label: "Everything", icon: Layers, roots: ["decisions", "approvals", "dashboard"] };
 
 /** Daily work. Everything Paperclip offers stays reachable: the rest is in MORE. */
 export const MAIN: NavEntry[] = [
-  { to: HOME, label: "Duyệt", icon: CircleCheckBig, roots: ["approvals", "dashboard"] },
+  EVERYTHING,
   { to: "/issues?view=all", label: "Công việc", icon: LayoutGrid, roots: ["projects", "inbox"] },
   { to: "/routines", label: "Quy trình", icon: Repeat },
   { to: "/agents", label: "Đội ngũ", icon: Users, roots: ["org"] },
@@ -24,6 +24,7 @@ export const MAIN: NavEntry[] = [
 ];
 
 export const MORE: NavEntry[] = [
+  { to: "/decisions", label: "Duyệt", icon: CircleCheckBig },
   { to: "/search", label: "Tìm kiếm", icon: Search },
   { to: "/chats", label: "Trò chuyện", icon: MessageCircle },
   { to: "/projects", label: "Tất cả bảng", icon: FolderOpen },
@@ -39,7 +40,7 @@ export const MORE: NavEntry[] = [
 export const SETTINGS: NavEntry = { to: "/company/settings", label: "Cài đặt", icon: Settings, roots: ["company", "settings", "instance"] };
 
 /** The phone's tab bar, left and right of the new-task button. */
-export const TABS = [HOME, "/issues?view=all", "/reports"].map((to) => MAIN.find((entry) => entry.to === to)!);
+export const TABS = [EVERYTHING.to, "/issues?view=all", "/reports"].map((to) => MAIN.find((entry) => entry.to === to)!);
 
 /** The phone menu holds every place that has no tab. */
 export const MENU: NavEntry[] = [...MAIN.filter((entry) => !TABS.includes(entry)), ...MORE, SETTINGS];
@@ -56,5 +57,5 @@ export function isActive(entry: NavEntry, pathname: string): boolean {
 
 /** The first page of a tab: `/LUM/issues`, but not `/LUM/issues/LUM-4`. */
 export function isTabPage(pathname: string): boolean {
-  return pathname.split("/").filter(Boolean).length === 2 && TABS.some((entry) => entry.to.split(/[/?]/)[1] === routeRoot(pathname));
+  return pathname.split("/").filter(Boolean).length === 2 && (routeRoot(pathname) === "decisions" || TABS.some((entry) => entry.to.split(/[/?]/)[1] === routeRoot(pathname)));
 }

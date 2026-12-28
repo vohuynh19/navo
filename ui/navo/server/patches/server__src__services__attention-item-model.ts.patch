@@ -1,0 +1,18 @@
+--- a/server/src/services/attention-item-model.ts
++++ b/server/src/services/attention-item-model.ts
+@@ -52,6 +52,7 @@ export type IssueAudienceContext = {
+ };
+ 
+ export type AttentionAudienceCompanyConfig = {
++  companyOwnerUserId?: string | null;
+   defaultDecisionOwnerUserId?: string | null;
+   budgetOwnerUserId?: string | null;
+ };
+@@ -432,6 +433,7 @@ export function resolveAttentionAudience(
+     if (input.escalatesToBudgetOwner && companyConfig.budgetOwnerUserId) {
+       return { kind: "user", userId: companyConfig.budgetOwnerUserId, reason: "budget_owner", alsoInCompany: true };
+     }
++    if (companyConfig.companyOwnerUserId) return { kind: "user", userId: companyConfig.companyOwnerUserId, reason: "escalation_owner", alsoInCompany: true };
+     return { kind: "company", userId: null, reason: "none" };
+   }
+   if (input.addresseeUserId) return { kind: "user", userId: input.addresseeUserId, reason: "addressee" };

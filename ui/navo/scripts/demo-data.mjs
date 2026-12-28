@@ -1,5 +1,11 @@
-// A small shop to look at and to test on. Agents run `true`, so nothing here calls an AI.
-export async function addDemoData(f) {
+// A small shop to look at and to test on. Nothing here calls an AI: the agents are a script.
+import { randomUUID } from "node:crypto";
+import path from "node:path";
+
+const AGENT = { command: process.execPath, args: [path.join(import.meta.dirname, "demo-agent.mjs")] };
+
+/** `me` is the person who makes the shop: the one account of a local server, or somebody who signed in. */
+export async function addDemoData(f, me = "local-board") {
   const c = await f("POST", "/companies", { name: "Lumi Store", description: "Cửa hàng thời trang" });
   const C = c.id;
   const ag = async (name, role, title) =>
@@ -8,7 +14,7 @@ export async function addDemoData(f) {
       role,
       title,
       adapterType: "process",
-      adapterConfig: { command: "true" },
+      adapterConfig: AGENT,
       runtimeConfig: { heartbeat: { enabled: false } },
     });
   const chief = await ag("Minh", "ceo", "Điều phối"),
@@ -24,7 +30,6 @@ export async function addDemoData(f) {
     kt: await pr("Kế toán", "#0f9d6e"),
     vh: await pr("Vận hành", "#2563eb"),
   };
-  const me = "local-board";
   const L = {};
   for (const [n, color] of [
     ["khuyến mãi", "#d97706"],
@@ -70,7 +75,7 @@ export async function addDemoData(f) {
     f("POST", `/issues/${i.id}/interactions`, {
       kind: "request_confirmation",
       title,
-      continuationPolicy: "none",
+      continuationPolicy: "wake_assignee",
       payload: {
         version: 1,
         prompt,
@@ -130,5 +135,7 @@ export async function addDemoData(f) {
   await rt("Đối chiếu doanh thu mỗi sáng", "1. Tải đơn từ Shopee\n2. So với sao kê ngân hàng\n3. Ghi chênh lệch", "kt", kt, "0 8 * * *");
   await rt("Báo cáo quảng cáo thứ Hai", "1. Lấy số từ Meta và TikTok\n2. So với tuần trước\n3. Đề xuất chỉnh ngân sách", "mk", mk, "0 9 * * 1");
   await rt("Gom câu hỏi của khách", "1. Đọc các cuộc hội thoại trong ngày\n2. Nhóm câu hỏi lặp lại\n3. Đề xuất câu trả lời mẫu", "cs", cs, "0 18 * * *");
+  const chat = await f("POST", `/companies/${C}/chats/${chief.id}`, {});
+  await f("POST", `/issues/${chat.id}/comments`, { body: "Sáng nay có gì cần mình xem không?", clientRequestId: randomUUID() });
   return { company: c, agents: { chief, mk, cs, kt, vh }, boards: P, tasks: I };
 }
