@@ -94,7 +94,7 @@
     "@storybook/addon-docs": "11.0.7",
     "@storybook/react-vite": "11.0.7",
     "@tailwindcss/vite": "^4.3.3",
-    "@types/node": "^24.0.0",
+    "@types/node": "^24.19.5",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@vitejs/plugin-react": "^6.3.1",
